@@ -1,0 +1,44 @@
+#p3-dialog {
+ --accent:#ff571c; --dim:#a8bed5;
+ position:fixed; inset:0; padding:0; width:min(580px,94vw); max-height:90dvh; margin:auto;
+ border:1px solid #607a9244; background:#0a1421; color:white; box-shadow:0 20px 85px #0009;
+ font:500 15px/1.5 Arial,sans-serif; overflow:auto; touch-action:pan-y; overscroll-behavior:contain;
+ scrollbar-color:#5a718b #101e2f;
+}
+#p3-dialog::backdrop {background:#020912bb;backdrop-filter:blur(7px)}
+#p3-dialog *{box-sizing:border-box}
+#p3-dialog button {background:#203247;color:white;letter-spacing:.03em;font:800 12px Arial;padding:12px 15px;border:none;transform:none;cursor:pointer;text-transform:uppercase}
+#p3-dialog button:hover,#p3-dialog button:focus-visible {background:#36516f}
+#p3-dialog button:disabled{opacity:.5;cursor:wait}
+#p3-dialog button.primary {background:var(--accent);color:#fff}
+#p3-dialog button.primary:hover {background:#e94309}
+#p3-dialog .titlebar,#p3-dialog .line,#p3-dialog .actionbar {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#p3-dialog .titlebar {padding:18px 24px 10px}
+#p3-dialog .titlebar strong {font:1000 italic 26px/1 Arial;letter-spacing:-1.5px}
+#p3-dialog .titlebar strong::before{content:'///';color:var(--accent);letter-spacing:-1px;margin-right:9px}
+#p3-dialog .titlebar button {background:transparent;font-size:24px;line-height:1;padding:5px 10px}
+#p3-dialog nav {display:flex;gap:4px;padding:0 20px;border-bottom:1px solid #ffffff23;overflow:auto}
+#p3-dialog nav button {white-space:nowrap;background:none;color:var(--dim);border-bottom:3px solid transparent;flex:auto;padding:13px 5px}
+#p3-dialog nav button[aria-pressed=true] {color:white;border-color:var(--accent)}
+#p3-dialog .contents {padding:24px;min-height:310px}
+#p3-dialog .eyebrow {font:800 12px/1.4 monospace;color:#ffae82;text-transform:uppercase;letter-spacing:.09em}
+#p3-dialog h2 {font:1000 italic clamp(28px,6vw,42px)/1.05 Arial;text-transform:uppercase;letter-spacing:-.052em;margin:10px 0}
+#p3-dialog p {margin:9px 0 16px;color:#c0d2e7}
+#p3-dialog .hero {background:linear-gradient(115deg,#1c3957,#142a40 60%,#243f58);padding:22px;position:relative;overflow:hidden;border-left:4px solid var(--accent)}
+#p3-dialog .hero::after {content:'';position:absolute;right:-28px;top:0;width:100px;height:100%;transform:skew(-23deg);background:repeating-linear-gradient(90deg,#ffffff09 0 13px,transparent 13px 22px);pointer-events:none}
+#p3-dialog .hero p {color:white;margin:0}
+#p3-dialog .line {border-bottom:1px solid #ffffff1f;padding:12px 0}
+#p3-dialog .line strong {font:700 15px monospace;letter-spacing:0;text-align:right}
+#p3-dialog .ok {color:#8df0bf}
+#p3-dialog .muted {font-size:13px;color:var(--dim)}
+#p3-dialog .actionbar {justify-content:flex-start;flex-wrap:wrap;margin:14px 0}
+#p3-dialog .actionbar button[aria-pressed=true]{background:#e3eefb;color:#11263c}
+#p3-dialog .status {padding:0 24px 16px;color:#ffae82;font-size:13px}
+#p3-dialog input {min-width:0;flex:1;width:120px;background:#14283e;color:white;border:1px solid #44617c;padding:10px;outline-color:#ff571c}
+#p3-dialog textarea {width:100%;font:14px Arial;background:#16314a;color:white;padding:10px;user-select:text}
+#p3-dialog .rank {display:inline-block;min-width:32px;color:#ff966b;font:bold 13px monospace}
+@media(max-width:440px){
+ #p3-dialog .contents{padding:15px}#p3-dialog .titlebar{padding:15px 14px 6px}
+ #p3-dialog nav{gap:0;padding:0 8px}#p3-dialog nav button{font-size:10px}
+ #p3-dialog .hero{padding:16px}#p3-dialog .line{font-size:13px}
+}

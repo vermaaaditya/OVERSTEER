@@ -1,3 +1,4 @@
+import {serviceBay} from './service-bay.js'
 import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {Reflector} from 'three/addons/objects/Reflector.js'
@@ -334,4 +335,15 @@ export function render(dt,d,car){
  }
  renderer.shadowMap.needsUpdate=shadowTime===0
  post.draw(d.v)
+}
+let workshop
+export function showRoom(car){
+ if(!workshop)workshop=serviceBay()
+ if(car.parent!==workshop){
+  workshop.environment=scene.environment;workshop.environmentIntensity=.32
+  car.removeFromParent()
+  mirror.position.set(0,1.1,0);mirror.update(renderer,workshop)
+  workshop.add(car);previousHDR=null
+ }
+ post.draw(0,workshop)
 }

@@ -33,7 +33,19 @@ const cloud=new T.Points(g,new T.ShaderMaterial({
 cloud.visible=false;cloud.frustumCulled=false;scene.add(cloud)
 const list=Array.from({length:n},()=>({p:V(),v:V(),life:0}))
 const proj=new T.Matrix4(),clip=new T.Frustum(),particle=new T.Sphere()
+let lastId=0
+export function clearSpray(){lastId=0;cloud.visible=false;for(const a of list)a.life=0}
 export function spray(dt,d,type=surface(d.s)){
+ if(d.crashId>0&&lastId!==d.crashId){
+  for(let i=0;i<18+52*d.crashStrength;i++){
+   const a=list[n-i-1],k=d.crashSide
+   a.max=a.life=.22+Math.random()*.44
+   a.p.copy(car.localToWorld(V(1.02*k,.21,-1.5+Math.random()*2.8)))
+   a.v.set(-k*(.4+Math.random()*2.5),1+Math.random()*3,Math.random()*3).applyQuaternion(car.quaternion)
+   a.size=.15+Math.random()*.75
+  }
+ }
+ lastId=d.crashId
  let active=0
  cam.updateMatrixWorld();clip.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  const slip=Math.abs(d.yaw-d.travel)*d.v,smoke=type==='asphalt'

@@ -1,10 +1,30 @@
 # Oversteer • Frostpeak
 Open Oversteer.html directly in a WebGL 2 desktop browser or run npm.cmd run dev from this folder. The standalone version contains the HDRI. Keep the same browser origin to retain the garage and personal best. File URLs can have different storage rules.
 
+## Race mode
+Choose Solo Time Trial or race two AI drivers on Rookie, Club or Expert. Club is the default. Accelerate to launch the three cars and start the clock in bot races. Kai drives the gold R4 and Mira drives the blue R4. Arrows beside each name show whether that driver is ahead or behind, followed by the distance in metres. Run Details lists finish times or the remaining distance when you crossed the line.
+
+The rivals use the same fixed-step Jolt simulation as the player. They brake for corners and ice and take separate lines when passing. Cars can pass through each other without contact. Snowbanks still affect handling. Bot times stay out of the leaderboards. Solo mode brings back your best-run ghost.
+
+## Navigation
+The arrow shows the direction and shape of the approaching bend. Green indicates an easy turn, yellow a medium turn and orange a sharp turn. The distance counts down to turn-in. A smaller arrow previews the next bend on wider screens. Ice and split notifications appear below the directions.
+
+The minimap rotates with the car. White marks your position, orange traces the road ahead, and grey shows the route behind. Gold and cyan markers track Kai and Mira. Press M or tap the minimap to see all 2.40 km, the lake, timing splits and finish. The race continues with the map open.
+
 ## Controls
 W or up accelerates, S or down brakes. A and D or the left and right arrows steer. Space is the handbrake. C cycles chase, low, hood, aerial and cinema. Escape pauses and resumes. R restarts. Use the garage before a run or while paused. The cinema camera orbits even during racing.
 
 Ease off before tight corners. Turn in, briefly tap Space to rotate the rear, then countersteer as you reapply power. From 788 m to 990 m the icy lakeside road has less lateral grip. Rear tire tracks use a rolling texture, so only recent marks remain. Snow uses a wrapped light scattering approximation and screen-space occlusion. The car samples a local reflection probe periodically. The high-speed blur is radial. The lake reflection is planar. Asphalt smoke is available via spray(dt, d, 'asphalt') for a future dry stage. This build only drives snow and ice.
+
+## Stage menu and garage
+Choose Summit, Lakeside or Forest during loading, or use the arrows on the stage menu to revisit each view. Drag the scenery to look around. These are three viewpoints on the same timed route.
+
+In the service bay, drag left or right to orbit, drag vertically to adjust camera height, or use the angle slider. Scroll or press + to zoom. Open the hood to inspect the engine. The buttons for wheels, body kit, wing, edition and livery move the camera to show the change. Save & Return keeps unlocked selections in this browser.
+
+## Daily challenges
+Every finish counts toward the daily goal shown on the stage menu. Finish once for the Summit livery. Finish clean or complete three runs for Pure. Win a daily or finish five stages for the Alpine RS appearance package. Both editions use the same AWD drivetrain and handling. A preview stays in the garage until unlocked.
+
+Run Details shows times, drift duration and snowbank impacts. Share Run opens the share sheet or offers a text copy. The device standings work offline. See [Phase 3 setup](PHASE3.md) for optional player-reported world rankings and the server-side configuration.
 
 ## Vehicle brief for a model generator
 An original unbranded compact three-door AWD rally hatchback designed for a modern mountain snow stage. Aggressive wide stance, sculpted wide arches, visible functional hood vents, roof intake scoop, short front and rear overhangs, black splitter, removable tall rear wing, twin exhausts with heat-darkened tips, mud flaps, studded snow tires, silver forged wheels, brake calipers. Deep vermilion metallic body, satin black trim, dark tinted glass with a visible cage and bucket seats. Distinct red LED rear lights and white projector headlamps. Use restrained realistic wear, panel gaps, bolts and rubber seals. Emphasize rear three-quarter detail. Straight wheels, neutral studio lighting, no baked reflections, no logos, no ground, no environment or motion blur.
@@ -17,7 +37,7 @@ Export a self-contained GLB with embedded PBR textures. Use meters, Y up, nose t
 - Garage → Import GLB loads the model locally for the session. Reload to return to the built-in car. Garage choices persist. An imported model still uses the stock handling, wheel positions, exhaust locations and stock ghost silhouette.
 
 ## Development
-Run npm.cmd ci for a clean install. npm.cmd test simulates six stage runs and checks drift recovery and braking. npm.cmd run build regenerates dist and Oversteer.html. npm.cmd run verify uses installed Windows Chrome for browser smoke tests. node views.mjs makes temporary test-output views at selected route distances.
+Run npm.cmd ci for a clean install. npm.cmd test simulates stage runs and checks drift recovery, braking, snowbank contacts and a gold finish without impacts. npm.cmd run build regenerates dist and Oversteer.html. npm.cmd run verify uses installed Windows Chrome for browser smoke tests. node views.mjs makes temporary test-output views at selected route distances.
 The phase1 folder preserves the earlier project. Its standalone HTML can be used for a direct handling comparison. The new leaderboard uses a separate local key so older times are preserved.
 
 ## Environment credit
@@ -60,4 +80,4 @@ Use the Graphics list on the title screen or the preset selector beneath Pause. 
 The rendering height is also limited to 80% of the maximum width. A/D and the arrow keys use the most recent direction when keys overlap. Snowbanks slow outward motion and rotate the chassis through contact forces. Steering and braking still run at 120 simulation steps per second on all graphics presets.
 
 ## Sculta parts
-The R4 uses endplates generated in [Sculta](https://github.com/wrong-nebula/sculta). Choose Garage → Rims → Glacier to fit the optional vented bronze wheels. Run npm.cmd run models to regenerate models/*.sculta and the compact geometry data from model-parts.mjs. Only the exported meshes go into the browser build.
+The R4 chassis, wheel arches, bonnet, canopy, wing endplates and optional Glacier rims are generated in [Sculta](https://github.com/wrong-nebula/sculta). Choose Garage → Rims → Glacier to fit the optional vented bronze wheels. Run npm.cmd run models to regenerate models/*.sculta and the compact geometry data from model-parts.mjs. Only the exported meshes go into the browser build.

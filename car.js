@@ -1,3 +1,7 @@
+import chassisShape from './models/r4-chassis.json'
+import canopyShape from './models/r4-canopy.json'
+import bonnetShape from './models/r4-bonnet.json'
+import archShape from './models/r4-arch.json'
 import snowDisc from './models/snow-disc.json'
 import wingFin from './models/wing-fin.json'
 
@@ -40,34 +44,76 @@ function pipe(m,parent,a,b,r){
  o.position.copy(p).lerp(q,.5);o.quaternion.setFromUnitVectors(V(0,1,0),q.sub(p).normalize())
  return o
 }
-// Cross-sections at each station run from the sill through the shoulder to the roof.
-function panel(sections,m){
- const pts=[],idx=[]
- for(let [z,w,b,t,r] of sections){
- const contour=[[-w*.94,b],[-w,b+.063],[-w*.99,t-.14],[-r-.048,t-.027],[-r,t],[0,t+.018],[r,t],[r+.048,t-.027],[w*.99,t-.14],[w,b+.063],[w*.94,b]]
- for(let [x,y] of contour)pts.push(x,y,z)
- }
- const count=11
- for(let i=0;i<sections.length-1;i++)for(let j=0;j<11;j++){
- const a=i*count+j,b=i*count+(j+1)%count
- idx.push(a,a+count,b,b,a+count,b+count)
- }
- for(let j=1,last=pts.length/3-11;j<10;j++)idx.push(0,j,j+1,last,last+j+1,last+j)
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(idx);g.computeVertexNormals()
- part(g,m,shell)
+// Sculta bodywork. All panels share the physical wheelbase and cabin datum.
+part(sculpted(chassisShape),paint,shell)
+part(sculpted(canopyShape),glass,shell)
+const flareGeometry=sculpted(archShape)
+const bonnet=new T.Group(),engineBay=new T.Group(),numbers=new T.Group(),stripes=new T.Group(),rs=new T.Group()
+const bonnetRally=new T.Group(),bonnetStripes=new T.Group()
+body.add(bonnet,engineBay,numbers,stripes,rs)
+bonnet.position.set(0,.989,-1.096)
+bonnet.add(bonnetRally,bonnetStripes)
+part(sculpted(bonnetShape),paint,bonnet,0,-.989,1.096)
+const redMetal=standard(0xd6220b,.54,.31),amber=standard(0xff7a15,.3,.2)
+amber.emissive.setHex(0xff5a01)
+const rallyLight=standard(0xfff8c0,.2,.23)
+rallyLight.emissive.setHex(0xffd36a).multiplyScalar(1.25)
+const liner=standard(0x11161c,.15,.64)
+box(liner,0,.65,-1.56,1.359,.108,.904,0,engineBay)
+box(dark,0,.755,-1.49,.976,.134,.637,0,engineBay)
+box(black,0,.84,-1.43,.698,.109,.376,0,engineBay)
+box(redMetal,0,.893,-1.427,.546,.023,.243,0,engineBay)
+box(silver,0,.887,-1.176,1.205,.032,.054,0,engineBay)
+for(let j=-3;j<=3;j++)box(silver,j*.063,.91,-1.427,.019,.008,.183,0,engineBay)
+for(let j=0;j<4;j++){
+ const x=-.233+j*.157
+ pipe(silver,engineBay,[x,.847,-1.646],[x,.821,-1.79],.054)
+ pipe(silver,engineBay,[x,.821,-1.79],[x,.694,-1.882],.054)
 }
-panel([[-2.13,.84,.34,.76,.65],[-1.93,.95,.3,.89,.79],[-1.41,.96,.29,.97,.81],[-.96,.94,.3,1,.77],[.32,.94,.32,1.01,.78],[1.34,.98,.36,1.09,.82],[1.92,.94,.38,1.08,.8],[2.1,.85,.42,.98,.78]],paint)
-panel([[-1.17,.85,.8,1.01,.71],[-.44,.79,.88,1.472,.65],[-.18,.78,.88,1.512,.65],[.88,.8,.91,1.51,.66],[1.18,.815,.91,1.46,.68],[1.84,.857,.89,1.085,.77]],glass)
-box(paint,0,1.51,.36,1.38,.068,1.57)
-box(black,0,1.56,-.06,.58,.1,.44)
-box(paint,0,1.595,-.045,.62,.046,.47)
-box(black,0,.281,0,1.84,.17,4.12)
-box(black,0,.414,2.057,1.79,.24,.154)
-box(black,0,.76,2.106,1.66,.177,.049)
-box(black,0,.55,-2.11,1.15,.37,.112)
-box(white,0,.581,2.14,.48,.104,.02)
-for(let i=-4;i<=4;i++)box(dark,i*.112,.55,-2.171,.015,.35,.019)
-for(let i=-3;i<=3;i++)box(black,i*.135,.259,2.049,.023,.15,.31)
+for(const k of [-1,1]){
+ pipe(black,engineBay,[k*.382,.84,-1.385],[k*.565,.783,-1.621],.057)
+ box(liner,k*.568,.75,-1.76,.164,.173,.322,0,engineBay)
+ box(amber,k*.568,.837,-1.688,.072,.01,.057,0,engineBay)
+ for(let j=0;j<5;j++){
+  const h=-.017-j*.0106
+  box(black,k*.438,h,-.244-j*.096,.258,.02,.072,-.115,bonnet)
+ }
+ box(silver,k*.569,-.083,-.77,.061,.018,.08,.115,bonnet)
+ box(black,k*.569,-.073,-.77,.03,.009,.04,.115,bonnet)
+}
+engineBay.visible=false
+export function garagePose(openAmount){
+ const amount=Math.max(0,Math.min(1,openAmount))
+ bonnet.rotation.x=1.09*amount
+ engineBay.visible=!imported&&amount>.002
+}
+box(paint,0,1.497,.252,1.354,.048,1.21,.01)
+box(paint,0,1.526,.066,.64,.096,.472,.048)
+box(black,0,1.53,-.173,.537,.06,.018)
+for(let j=-2;j<=2;j++)box(dark,j*.088,1.531,-.182,.012,.057,.018)
+box(black,0,.257,0,1.473,.108,4.12)
+box(black,0,.371,2.067,1.779,.208,.151)
+box(dark,0,.77,2.105,1.708,.181,.067)
+box(black,0,.521,-2.127,1.031,.397,.1)
+box(black,0,.228,-2.078,1.856,.11,.171)
+for(let i=-4;i<=4;i++)box(dark,i*.101,.523,-2.181,.011,.309,.014)
+for(let i=-3;i<=3;i++)box(dark,0,.539+i*.045,-2.181,.975,.011,.014)
+for(let i=-3;i<=3;i++)box(black,i*.143,.258,2.036,.025,.134,.316)
+box(black,0,.599,2.107,.607,.168,.053)
+box(black,0,1.071,1.902,1.661,.064,.238)
+box(paint,0,1.106,1.956,1.684,.033,.157)
+box(rear,0,1.076,2.026,.487,.023,.024)
+box(black,0,1.463,1.103,1.426,.037,.153)
+box(paint,0,1.484,1.104,1.442,.033,.157)
+// The Alpine RS adds a four-lamp pod and a deeper snow splitter.
+box(black,0,.737,-2.196,1.096,.243,.158,.1,rs)
+box(redMetal,0,.152,-2.07,2.089,.044,.448,0,rs)
+for(let i=-1.5;i<=1.5;i++){
+ const x=i*.262
+ pipe(dark,rs,[x,.755,-2.239],[x,.755,-2.33],.121)
+ pipe(rallyLight,rs,[x,.755,-2.33],[x,.755,-2.342],.098)
+ pipe(white,rs,[x-.074,.78,-2.349],[x+.074,.78,-2.349],.004)
+}
 // Vector decals stay crisp while the garage changes the paint beneath them.
 function badge(label,maker){
  const cv=document.createElement('canvas')
@@ -88,13 +134,24 @@ function badge(label,maker){
 }
 const raceNumber=badge('04',false)
 for(let k of [-1,1]){
- const door=part(new T.PlaneGeometry(.73,.345),raceNumber,shell,.944*k,.657,-.23)
+ const door=part(new T.PlaneGeometry(.721,.357),raceNumber,numbers,.94*k,.659,-.245)
  door.rotation.y=k*Math.PI/2
- for(let j=0;j<3;j++)box(j===1?white:black,k*.967,.622,.351+j*.141,.021,.481,.088,.37)
- box(dark,k*.946,.652,.247,.019,.51,.009)
+ for(let j=0;j<3;j++){
+  box(j===1?white:black,k*(.949+.01*j),.623,.281+j*.141,.014,.45,.085,.33,numbers)
+ }
+ box(dark,k*.943,.641,.179,.019,.506,.009)
+ box(white,k*.945,.581,-.041,.012,.141,1.682,0,stripes)
+ box(black,k*.945,.466,-.041,.013,.037,1.682,0,stripes)
+ box(white,k*.156,-.041,-.46,.188,.012,.922,-.128,bonnetStripes)
+ box(black,k*.283,-.041,-.46,.031,.013,.922,-.128,bonnetStripes)
+ box(white,k*.156,1.529,.252,.188,.009,1.196,.01,stripes)
+ box(white,k*.156,.922,2.113,.188,.128,.016,0,stripes)
+ box(black,k*.283,.922,2.113,.031,.128,.016,0,stripes)
+ box(black,k*.153,-.042,-.463,.067,.013,.877,-.13,bonnetRally)
+ box(black,k*.153,1.528,.252,.067,.009,1.189,.01,numbers)
 }
-part(new T.PlaneGeometry(.562,.127),badge('R4  •  04',true),shell,0,.577,2.155)
-pipe(black,shell,[0,1.542,.93],[0,1.95,1.1],.011)
+part(new T.PlaneGeometry(.562,.127),badge('R4  •  04',true),shell,0,.599,2.138)
+pipe(black,shell,[0,1.471,.89],[0,1.853,1.066],.009)
 const wing=new T.Group(),kit=new T.Group()
 body.add(wing,kit)
 const blade=box(black,0,1.57,1.9,2.03,.063,.38,-.09,wing)
@@ -105,29 +162,44 @@ const rimSets=[],snowBands=[],exhaust=new T.Group()
 car.add(exhaust)
 const flame=new T.MeshBasicMaterial({color:new T.Color(9,1.4,.12)})
 for(let k of [-1,1]){
- pipe(paint,shell,[.848*k,.97,-1.18],[.68*k,1.49,-.42],.042)
- pipe(paint,shell,[.84*k,1.045,1.85],[.692*k,1.46,1.14],.064)
+ pipe(paint,shell,[.841*k,.975,-1.13],[.698*k,1.47,-.388],.042)
+ pipe(paint,shell,[.845*k,1.039,1.831],[.709*k,1.448,1.091],.064)
  pipe(black,shell,[.92*k,.96,.35],[.75*k,1.495,.35],.047)
  pipe(black,shell,[.82*k,.94,-1.02],[1.049*k,1.07,-.77],.023)
  box(paint,k*1.024,1.084,-.78,.208,.114,.156)
  box(glass,k*1.024,1.084,-.698,.174,.082,.015)
  box(black,k*.937,.865,.24,.036,.047,.198)
- box(black,k*.957,.3,0,.116,.132,1.96)
+ box(black,k*.945,.279,0,.111,.126,1.78)
  box(paint,k*1.014,.205,0,.141,.091,1.94,0,kit)
  box(black,k*.71,1.28,1.827,.07,.59,.121,.32,wing)
  part(finGeometry,black,wing,k*1.006,1.57,1.92).rotation.y=-Math.PI/2
- box(black,k*.64,.775,-2.117,.423,.152,.078)
- box(front,k*.64,.79,-2.159,.361,.051,.036)
- for(let j=0;j<4;j++)box(black,k*.475,.965-j*.011,-1.36-j*.104,.31,.024,.066,.14)
- box(black,k*.63,.756,2.108,.495,.217,.084)
- for(let j=0;j<2;j++)box(rear,k*.638,.72+j*.08,2.152,.404,.033,.022)
- box(rear,k*.828,.76,2.153,.047,.112,.02)
- pipe(silver,shell,[k*.61,.353,1.98],[k*.61,.353,2.2],.083)
- pipe(black,shell,[k*.61,.353,2.185],[k*.61,.353,2.206],.062)
+ // Twin projectors, split DRL strips and amber side markers.
+ box(black,k*.679,.721,-2.118,.427,.188,.087).rotation.y=-k*.105
+ box(front,k*.674,.796,-2.174,.394,.024,.025)
+ box(amber,k*.855,.742,-2.158,.024,.107,.022)
+ for(let j=0;j<2;j++){
+  const x=k*(.57+j*.145)
+  pipe(silver,shell,[x,.711,-2.148],[x,.711,-2.179],.062)
+  pipe(front,shell,[x,.711,-2.179],[x,.711,-2.19],.048)
+ }
+ box(black,k*.739,.48,-2.121,.262,.224,.093)
+ for(let j=0;j<3;j++)box(dark,k*.739,.432+j*.047,-2.176,.236,.012,.036)
+ box(black,k*.605,.772,2.122,.507,.189,.071)
+ for(let j=0;j<2;j++)box(rear,k*.632,.735+j*.074,2.162,.408,.026,.026)
+ box(rear,k*.834,.772,2.162,.026,.108,.023)
+ box(amber,k*.394,.772,2.162,.042,.094,.023)
+ box(black,k*.702,.523,2.123,.262,.132,.065)
+ for(let j=0;j<4;j++)box(dark,k*(.609+j*.063),.522,2.161,.014,.112,.019,.25)
+ box(rear,k*.701,.438,2.149,.246,.019,.018)
+ box(dark,k*.909,.823,1.855,.095,.051,.285,-.05)
+ box(redMetal,k*.988,.24,1.792,.296,.339,.037,-.15,rs)
+ box(black,k*1.043,.317,-1.868,.059,.097,.511,.12,rs)
+ pipe(silver,shell,[k*.614,.343,1.989],[k*.614,.343,2.197],.085)
+ pipe(black,shell,[k*.614,.343,2.184],[k*.614,.343,2.201],.066)
  part(new T.ConeGeometry(.076,.41,12),flame,exhaust,k*.61,.353,2.37).rotation.x=Math.PI/2
  for(let z of [-1.35,1.35]){
- const arch=part(new T.TorusGeometry(.437,.072,9,32,Math.PI),paint,shell,k*.967,.397,z)
- arch.rotation.y=Math.PI/2
+ const arch=part(flareGeometry,paint,shell,0,0,z)
+ arch.rotation.y=k*Math.PI/2
  box(black,k*.948,.252,z+.444,.265,.319,.04,-.13)
  // The geometry loop is side-first, while physics and GLBs use FL, FR, RL, RR.
  const index=(z>0?2:0)+(k>0?1:0)
@@ -155,7 +227,7 @@ for(let k of [-1,1]){
  part(discGeometry,bronze,winter,k*.162).rotation.y=k*Math.PI/2
  const lip=part(new T.TorusGeometry(.229,.012,6,40),bronze,winter,k*.167)
  lip.rotation.y=Math.PI/2
- rimSets.push(variants)
+ rimSets[index]=variants
  disk(dark,.066,.351)
  const band=part(new T.TorusGeometry(.348,.022,6,46),standard(0xc4d6dd),wheel,k*.134)
  band.rotation.y=Math.PI/2;band.material.transparent=true;band.material.alphaMap=normalMap
@@ -197,7 +269,7 @@ function bakeParts(assembly){
   assembly.remove(...parts);assembly.add(joined)
  }
 }
-for(const group of [shell,wing,kit,...wheels,...rimSets.flat()])bakeParts(group)
+for(const group of [shell,wing,kit,bonnet,engineBay,numbers,stripes,bonnetStripes,bonnetRally,rs,...wheels,...rimSets.flat()])bakeParts(group)
 const ghostParts=shell.children.map(m=>{
  m.updateMatrix()
  const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()
@@ -209,6 +281,12 @@ ghost.visible=false;scene.add(ghost)
 let imported,custom
 export function configure(c){
  custom=c;paint.color.set(c.paint)
+ const design=c.livery??0
+ numbers.visible=bonnetRally.visible=!imported&&design===0
+ stripes.visible=bonnetStripes.visible=!imported&&design===1
+ rs.visible=!imported&&c.vehicle===1
+ bonnet.visible=!imported
+ if(imported)engineBay.visible=false
  wing.visible=c.wing>0;wing.scale.set(c.wing===2?1.08:.91,c.wing===2?1:.78,1)
  kit.visible=c.kit>0;kit.scale.x=c.kit===2?1.092:1
  rimSets.forEach(a=>a.forEach((m,i)=>m.visible=c.rim===i))
@@ -249,4 +327,64 @@ export function animateCar(d,dt){
  w.rotation.x-=d.v*dt/.373*(w.position.z>0?1-d.slide*.91:1)
  w.rotation.y=-d.wheels[index]
  }
+}
+
+// Bake the stock R4 once. Rivals share their meshes, with one draw for
+// body paint, trim, rear lamps and one per rotating wheel.
+export function rivalModels(colors){
+ car.updateMatrixWorld(true)
+ function combine(parts,colored=false){
+  return mergeGeometries(parts.map(m=>{
+   const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()
+   g.applyMatrix4(m.matrixWorld)
+   g.deleteAttribute('uv')
+   if(!g.attributes.normal)g.computeVertexNormals()
+   if(colored){
+    const values=new Float32Array(g.attributes.position.count*3)
+    for(let i=0;i<values.length;i+=3)m.material.color.toArray(values,i)
+    g.setAttribute('color',new T.BufferAttribute(values,3))
+   }
+   return g
+  }))
+ }
+ const panels=[],trim=[],lights=[]
+ for(const group of [shell,bonnet,bonnetStripes,stripes,kit,wing]){
+  for(const m of group.children)if(m.isMesh&&!m.material.transparent){
+   ;(m.material===paint?panels:m.material===rear?lights:trim).push(m)
+  }
+ }
+ const painted=combine(panels),details=combine(trim,true),lamps=combine(lights)
+ const tyres=wheels.map((w,i)=>{
+  const {x,y,z}=w.position
+  const g=combine([...w.children,...rimSets[i][0].children].filter(m=>m.isMesh&&!m.material.transparent),true).translate(-x,-y,-z)
+   g.computeBoundingSphere()
+   if(g.boundingSphere.radius>.44)throw Error('Rim outside hub: '+w.name)
+   return g
+ })
+ return colors.map(color=>{
+  const root=new T.Group(),frame=new T.Group()
+  scene.add(root);root.add(frame);root.visible=false
+  const finish=standard(color,.34,.26),brakes=rear.clone()
+  const parts=new T.MeshStandardMaterial({vertexColors:true})
+  part(painted,finish,frame)
+  part(details,parts,frame)
+  part(lamps,brakes,frame)
+  const hubs=tyres.map((g,i)=>{
+   const {x,y,z}=wheels[i].position
+   return part(g,parts,root,x,y,z)
+  })
+  return {root,update(b,dt,fade){
+   for(const mat of [finish,parts,brakes]){
+    if(mat.transparent!==(fade<1)){mat.transparent=fade<1;mat.needsUpdate=true}
+    mat.opacity=fade
+   }
+   brakes.emissiveIntensity=b.braking?6:1.3
+   frame.rotation.set(-b.load*.055,0,b.roll*.062)
+   for(const [i,w] of hubs.entries()){
+    w.rotation.order='YXZ'
+    w.rotation.x-=b.v*dt/.373
+    w.rotation.y=-b.wheels[i]
+   }
+  }}
+ })
 }

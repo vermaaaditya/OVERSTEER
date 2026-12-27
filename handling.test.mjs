@@ -4,17 +4,16 @@ import assert from 'node:assert/strict'
 
 function stage(preview, gain, limit = 39){
  const car=reset()
- let hits=0, frame=0, maxX=0
+ let frame=0, maxX=0
  for(;frame<18000&&car.s<2400;frame++){
   const {s,v,x,yaw,travel}=car
   const ahead=Math.max(3,v*preview)
   const turn=heading(s+ahead)-yaw-x*gain-(travel-heading(s))*.25
   drive(car,Math.abs(turn)>.008?Math.sign(turn):0,v<limit,false,false)
-  hits+=v-car.v>1
   maxX=Math.max(maxX,Math.abs(car.x))
  }
  assert(car.s>=2400)
- console.log({preview,gain,limit,time:frame*step,hits,maxX})
+ console.log({preview,gain,limit,time:frame*step,hits:car.crashId,maxX})
  return frame*step
 }
 // Keep the road coordinate fixed in these isolated handling checks. Jolt

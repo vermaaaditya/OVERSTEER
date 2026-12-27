@@ -18,7 +18,7 @@ await page.keyboard.down('w')
 let prev=0
 for(const name of ['Low','Medium','High','Ultra','Low']){
  await page.waitForFunction(n=>document.querySelector('#quality').value===n&&Number(document.querySelector('#fps').value)>0,name)
- const result=await page.evaluate(()=>[document.querySelector('canvas').width,document.querySelector('#meters').innerText,localStorage.getItem('graphics-preset')])
+ const result=await page.evaluate(()=>[document.querySelector('body>canvas').width,document.querySelector('#meters').innerText,localStorage.getItem('graphics-preset')])
  console.log(name,result)
  assert.equal(JSON.parse(result[2]),name)
  if(name!=='Low')assert(result[0]>prev)

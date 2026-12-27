@@ -32,5 +32,5 @@ export function makePost(renderer,scene,camera){
  if(rt.samples!==samples){rt.dispose();rt.samples=samples}
  uniforms.taps.value=quality.ao;blur=quality.blur
  const p=renderer.getDrawingBufferSize(new T.Vector2());rt.setSize(p.x,p.y);uniforms.px.value.set(1/p.x,1/p.y)},
- draw(speed){uniforms.speed.value=blur?T.MathUtils.smoothstep(speed,24,45):0;renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(layer,lens)}}
+ draw(speed,world=scene){uniforms.speed.value=blur?T.MathUtils.smoothstep(speed,24,45):0;renderer.setRenderTarget(rt);renderer.render(world,camera);renderer.setRenderTarget(null);renderer.render(layer,lens)}}
 }

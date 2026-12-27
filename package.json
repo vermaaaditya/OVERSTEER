@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node standalone.mjs",
-    "test": "node transitions.test.mjs && node handling.test.mjs && node simulation.mjs",
-    "verify": "node verify.mjs && node graphics.test.mjs && node audio-browser.test.mjs",
+    "test": "node transitions.test.mjs && node handling.test.mjs && node simulation.mjs && node bank.test.mjs && node stress.mjs && node rivals.test.mjs && node pacenotes.test.mjs",
+    "verify": "node verify.mjs && node graphics.test.mjs && node audio-browser.test.mjs && node showroom.test.mjs && node phase3.test.mjs",
     "models": "node model-parts.mjs"
   },
   "keywords": [],
