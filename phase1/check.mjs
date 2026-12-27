@@ -1,0 +1,20 @@
+import {chromium} from 'playwright'
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+try{
+const page=await browser.newPage({viewport:{width:960,height:540}})
+page.on('pageerror',e=>console.error(e))
+page.on('console',m=>{if(m.type()==='error')console.log(m.text())})
+await page.route('**/*',route=>{let path=new URL(route.request().url()).pathname;return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)})});await page.goto('http://127.0.0.1:5180')
+await page.waitForTimeout(1200)
+await page.screenshot({path:'menu.jpg'})
+await page.keyboard.press('Enter')
+await page.keyboard.down('w')
+await page.waitForTimeout(2000)
+await page.keyboard.down('d')
+await page.screenshot({path:'race.jpg'})
+console.log(await page.locator('#hud').innerText())
+await page.keyboard.press('Escape')
+console.log(await page.title(),await page.locator('#title').innerText())
+await page.keyboard.press('r')
+await page.waitForTimeout(350);console.log(await page.locator('#speed').innerText())
+}finally{await browser.close()}

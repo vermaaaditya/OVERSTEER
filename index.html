@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23132337' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ff541c' d='M9 6h5L7 26H2zm8 0h5l-7 20h-5zm8 0h5l-7 20h-5z'/%3E%3C/svg%3E"><title>Oversteer • Frostpeak</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#142439;color:white;font:700 14px Arial;overflow:hidden;touch-action:none;user-select:none}canvas,#shade{position:absolute;inset:0;z-index:-2}#shade{z-index:-1;background:linear-gradient(90deg,#061632df,transparent 68%),linear-gradient(transparent 65%,#091628ac)}
+header,footer,#hud{position:absolute;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}header{top:5%}footer{bottom:5%;gap:15px;flex-wrap:wrap}strong,h1,button,b{font-weight:1000;font-style:italic;letter-spacing:-.055em}strong{font-size:clamp(21px,2.3vw,42px)}i{display:inline-block;transform:skew(-22deg);background:#ff5923;width:.27em;box-shadow:-.37em 0 #ff5923,-.74em 0 #ff5923;height:.75em;margin:0 .35em 0 .9em}
+small,label{font:700 12px monospace;letter-spacing:.14em}main{position:absolute;left:6%;top:49%;transform:translateY(-50%)}label{color:#ffd1ab}h1{font-size:clamp(48px,7.3vw,160px);margin:12px 0;line-height:1}section{display:flex;gap:24px;margin:32px 0}span{display:grid;gap:6px}b{font-size:24px}button{cursor:pointer;border:0;background:#ff541c;color:white;padding:16px 28px;font-size:21px;transform:skew(-8deg);letter-spacing:-.02em}button:hover{background:#ff7738}kbd{border:1px solid #ffffff80;padding:4px;border-radius:4px}#hud{top:5%;bottom:5%;align-items:start;pointer-events:none;text-shadow:0 2px 8px #18324b}#speed{position:absolute;bottom:0;right:0;font-size:62px}progress{accent-color:#ff541c;width:30vw}#touch{display:none} [hidden]{display:none!important}
+@media(pointer:coarse){#touch{display:flex;position:absolute;bottom:2%;width:100%;justify-content:space-around}#touch button{padding:16px}#speed{bottom:70px}footer{display:none}}@media(max-height:520px){section{margin:12px 0}main{top:56%}footer{display:none}}@media(max-width:650px){main{top:30%}header small{display:none}section{gap:14px}b{font-size:19px}}
+@media(max-height:680px){#garage{padding:12px 18px}#garage h1{font-size:25px;margin-bottom:5px}#garage div{margin:3px 0;padding:2px 0 4px}#garage button{padding:5px 9px}#garage label{margin:4px 0}#garage section{margin:6px 0!important}#garage button.secondary{margin-left:6px}}@media(max-width:650px){#garage{touch-action:pan-y}}@media(min-width:651px) and (max-aspect-ratio:3/2){main{left:4%}h1{font-size:6.6vw}main button{font-size:16px;padding:12px 16px}main section{gap:12px}main b{font-size:19px}} </style>
+<style>
+#gfx{display:flex;align-items:center;gap:11px;font:700 11px monospace;letter-spacing:1.2px;color:#fff;background:#0d1a2cef;padding:5px 8px 5px 12px;border-left:3px solid #ff5923}
+#gfx select{cursor:pointer;color:white;background:#273952;border:1px solid #516079;padding:6px;font:700 12px Arial;text-transform:uppercase}
+#gfx small{color:#fda578}
+#hud #gfx{position:absolute;right:0;top:62px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:174px;gap:5px;padding:7px 10px}
+#hud #gfx label,#hud #gfx small,header #meters{display:none}
+#meters{font:700 14px monospace;letter-spacing:0;white-space:nowrap}
+#meters output{color:#97f9cd}
+#meters em{font:12px monospace;color:#c5d6ed}
+#hud #gfx select{font-size:11px;padding:2px 5px;width:100%}
+#hud #note{font-size:clamp(13px,1.7vw,19px)}
+@media(max-width:650px),(max-height:520px){
+ #gfx{padding:3px 5px;gap:3px}#gfx label{font-size:9px;letter-spacing:0}
+ #gfx small,#meters em{display:none}#gfx select{font-size:10px;padding:3px}
+ #hud #gfx{top:49px;width:85px;padding:5px;gap:2px}#meters{font-size:12px}
+ #hud #gfx select{font-size:10px;padding:2px 0}#pause{padding:9px 14px}
+}
+@media(max-width:420px){#gfx label{display:none}}
+</style></head><body><div id="shade"></div><div id="menu"><header><strong><i></i>OVERSTEER</strong><div id="gfx"><div id="meters"><output id="fps">–</output> FPS <em id="ms"></em></div><label for="quality">GRAPHICS</label><select id="quality" aria-label="Graphics preset" title="Graphics preset · G to cycle"></select><small>G</small></div></header>
+<main><label id="tag">STAGE 01 &nbsp; // &nbsp; ALPINE DESCENT</label><h1 id="title">FROSTPEAK</h1><small>2.40 KM &nbsp; · &nbsp; PACKED SNOW &nbsp; · &nbsp; −8°C</small>
+<section><span><small>CAR</small><b>R4 TURBO</b></span><span><small>GOLD</small><b>1:35.000</b></span><span><small>BEST</small><b id="best">–:––.–––</b></span></section>
+<button id="go">START STAGE &nbsp; ❯❯</button><button class="secondary" id="openGarage">GARAGE</button></main>
+<footer><small><kbd>WASD</kbd> DRIVE &nbsp; <kbd>SPACE</kbd> HANDBRAKE &nbsp; <kbd>R</kbd> RETRY &nbsp; <kbd>C</kbd> CAMERA &nbsp; <kbd>ESC</kbd> PAUSE</small><small>AWD &nbsp; / &nbsp; 6 SPEED</small></footer></div>
+<style>
+.secondary{background:#142135dc;border:1px solid #ffffff60;margin-left:12px}
+#garage{position:absolute;top:50%;left:5%;width:clamp(265px,26vw,420px);transform:translateY(-50%);max-height:94vh;overflow:auto;background:#0c1625ed;border-left:4px solid #ff531e;padding:22px 24px;box-shadow:0 20px 60px #0816234a}
+#garage h1{font-size:40px;margin:0 0 16px}
+#garage div{display:flex;justify-content:space-between;align-items:center;margin:8px 0;border-bottom:1px solid #ffffff29;padding:6px 0 11px}
+#garage button,#camera{font-size:14px;padding:9px 14px}
+#garage div button{background:#ffffff16}
+#garage b{font-size:18px}
+#garage input{width:45%;border:none;cursor:pointer}
+#garage label{cursor:pointer;display:block;margin-top:12px}
+#camera{position:absolute;bottom:0;left:0;pointer-events:auto;background:#112033c9}
+#tach{position:absolute;bottom:72px;right:0;text-align:right}
+#tach em{display:block;height:6px;background:#fa541e;margin-top:7px;transform-origin:left}
+#hud>span{background:#0c1b31ab;padding:10px 16px;border-left:3px solid #fb531e}
+#hud button{cursor:pointer}
+#hud>span b{font-size:20px}
+#garage output{display:block;font:12px monospace;margin-top:8px}
+@media(pointer:coarse){#camera{bottom:72px}#tach{bottom:144px}}
+@media(max-width:650px){#garage{top:auto;bottom:1%;transform:none;width:90%;max-height:47vh}#go,#openGarage{font-size:15px;padding:13px 16px}#hud>span{padding:5px}#hud>span b{font-size:15px}#hud>span small{font-size:9px}#speed{font-size:42px}}
+</style>
+<style>@media(max-height:680px),(max-width:650px){#garage{padding:10px 16px}#garage h1{font-size:22px;margin-bottom:6px}#garage div{margin:3px 0;padding:1px 0 3px}#garage button,#garage div button{padding:5px 10px;font-size:13px}#garage label{margin:4px 0}#garage button.secondary{margin-left:6px}#garage section{margin:5px 0!important}}@media(max-width:650px){#garage{touch-action:pan-y}#garage input{touch-action:auto}}</style><aside hidden id="garage"><h1>GARAGE</h1><small>R4 TURBO &nbsp;/&nbsp; FROSTPEAK</small>
+<div>PAINT <input type="color" id="paint"></div>
+<section id="choices" style="display:block;margin:14px 0"></section>
+<small>ROTATE CAR</small><input id="rotate" type="range" min="-180" max="180" value="-46">
+<br><br><button id="done">SAVE & RETURN</button><button class="secondary" id="reset">STOCK</button>
+<label>IMPORT GLB ↗<input type="file" hidden id="model" accept=".glb"></label><output id="status"></output>
+</aside><div id="hud" hidden><span><small>STAGE TIME</small><b id="timer"></b></span><span><progress max="2400" id="bar"></progress><b id="note"></b></span><button style="pointer-events:auto" id="pause">Ⅱ</button><button id="camera">C / CHASE</button><small id="tach"></small><b id="speed"></b><div id="touch" style="pointer-events:auto"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="Space">HB</button><button data-k="KeyS">▼</button><button data-k="KeyW">▲</button></div></div>
+<script type="module" src="/main.js"></script></html>

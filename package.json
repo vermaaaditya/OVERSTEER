@@ -1,0 +1,26 @@
+{
+  "name": "oversteer",
+  "version": "1.0.0",
+  "description": "Oversteer — Frostpeak single player rally",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node standalone.mjs",
+    "test": "node transitions.test.mjs && node handling.test.mjs && node simulation.mjs",
+    "verify": "node verify.mjs && node graphics.test.mjs && node audio-browser.test.mjs",
+    "models": "node model-parts.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "jolt-physics": "^1.1.2",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0",
+    "vite": "^7.3.8"
+  },
+  "devDependencies": {
+    "sculta-3d": "^0.5.1"
+  }
+}

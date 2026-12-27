@@ -1,0 +1,63 @@
+# Oversteer • Frostpeak
+Open Oversteer.html directly in a WebGL 2 desktop browser or run npm.cmd run dev from this folder. The standalone version contains the HDRI. Keep the same browser origin to retain the garage and personal best. File URLs can have different storage rules.
+
+## Controls
+W or up accelerates, S or down brakes. A and D or the left and right arrows steer. Space is the handbrake. C cycles chase, low, hood, aerial and cinema. Escape pauses and resumes. R restarts. Use the garage before a run or while paused. The cinema camera orbits even during racing.
+
+Ease off before tight corners. Turn in, briefly tap Space to rotate the rear, then countersteer as you reapply power. From 788 m to 990 m the icy lakeside road has less lateral grip. Rear tire tracks use a rolling texture, so only recent marks remain. Snow uses a wrapped light scattering approximation and screen-space occlusion. The car samples a local reflection probe periodically. The high-speed blur is radial. The lake reflection is planar. Asphalt smoke is available via spray(dt, d, 'asphalt') for a future dry stage. This build only drives snow and ice.
+
+## Vehicle brief for a model generator
+An original unbranded compact three-door AWD rally hatchback designed for a modern mountain snow stage. Aggressive wide stance, sculpted wide arches, visible functional hood vents, roof intake scoop, short front and rear overhangs, black splitter, removable tall rear wing, twin exhausts with heat-darkened tips, mud flaps, studded snow tires, silver forged wheels, brake calipers. Deep vermilion metallic body, satin black trim, dark tinted glass with a visible cage and bucket seats. Distinct red LED rear lights and white projector headlamps. Use restrained realistic wear, panel gaps, bolts and rubber seals. Emphasize rear three-quarter detail. Straight wheels, neutral studio lighting, no baked reflections, no logos, no ground, no environment or motion blur.
+
+## Importing your model
+Export a self-contained GLB with embedded PBR textures. Use meters, Y up, nose toward negative Z, origin on the ground midway between the axles, applied transforms, no compression extensions. Approximate targets are 4.2 m long, 1.95 m wide, wheelbase 2.70 m, track 1.876 m, wheel diameter 0.746 m. Keep around 40–80k triangles with 2K textures.
+
+- Use four root-level wheel groups named Wheel_FL, Wheel_FR, Wheel_RL and Wheel_RR. FL is the driver's left facing forward, negative X. Center each pivot on the hub with X as the spin axis. Keep tire and rim geometry in that group.
+- Name the body material Paint. Separate Spoiler and Bodykit objects can be toggled. Stock rim and aero designs are tailored to the included car. Importing a custom GLB does not produce matching design variants automatically.
+- Garage → Import GLB loads the model locally for the session. Reload to return to the built-in car. Garage choices persist. An imported model still uses the stock handling, wheel positions, exhaust locations and stock ghost silhouette.
+
+## Development
+Run npm.cmd ci for a clean install. npm.cmd test simulates six stage runs and checks drift recovery and braking. npm.cmd run build regenerates dist and Oversteer.html. npm.cmd run verify uses installed Windows Chrome for browser smoke tests. node views.mjs makes temporary test-output views at selected route distances.
+The phase1 folder preserves the earlier project. Its standalone HTML can be used for a direct handling comparison. The new leaderboard uses a separate local key so older times are preserved.
+
+## Environment credit
+[Snow Field 2 (Pure Sky)](https://polyhaven.com/a/snow_field_2_puresky) by Sergej Majboroda and Jarod Guest via Poly Haven (CC0). The car, road and trees are built in code, including Sculta-generated wheel and wing parts. Engine, induction, road noise and exhaust pops use procedural Web Audio.
+
+## Jolt handling
+The single active car uses Jolt Physics (MIT, see JOLT-LICENSE.txt) for X/Z translation and Y rotation at 120 Hz. Grade, road coordinates and snowbank response remain stage-specific. Each tire applies longitudinal and lateral forces at its contact location, with combined grip limits, speed-sensitive steering, Ackermann geometry and progressive rear slip. Pitch, roll and suspension remain visual approximations. State and imported wheels use FL, FR, RL, RR order. Jolt race times use their own save key.
+
+Run npm.cmd test for comparison with the old handling, six full route simulations, and the parked steering check. With the dev server on 5182, node audio-browser.test.mjs http://127.0.0.1:5182/ checks both visible steering directions, automatic engine sound and acceleration. npm.cmd run verify exercises the offline game.
+
+## Engine audio
+The game creates eight built-in engine loops at first start. The mixer crossfades throttle and overrun at 1200, 3000, 4800 and 6600 RPM, with live combustion harmonics, turbo, tire and shift effects. No external files or downloads are needed.
+
+## References
+- https://github.com/jrouwe/JoltPhysics
+- https://github.com/jrouwe/JoltPhysics.js
+- https://vehicle-fundamentals.prototypeeverything.com/
+- https://github.com/morluto/rea
+
+## Rendering benchmark
+Run node profile.mjs sample against the dev server on port 5182, with a test-output directory present. This measures four frames at each of two fixed stage poses in Chrome at 768 × 432. The first frame includes a camera jump and reflection refresh. The last three show steady drawing, including scheduled shadow and reflection updates. The third value is elapsed milliseconds including a forced pixel readback. Do not interpret this as in-game FPS.
+
+| Stage | Mean draw calls before / after | Mean triangles before / after |
+| --- | --- | --- |
+| Forest at 360 m | 524 / 116 | 684,512 / 224,993 |
+| Icy lake at 904 m | 477 / 117 | 589,564 / 162,261 |
+
+Distant trees, car reflections and shadow geometry use simpler meshes. Preset resolutions remain fixed until you switch presets or resize the window. The handbrake reaches 90% engagement after 9 simulation ticks (75 ms at 120 Hz). Regular left/right input retains the previous ramp.
+
+## Graphics and steering
+Use the Graphics list on the title screen or the preset selector beneath Pause. G cycles presets while driving. High is the initial setting. FPS and mean frame time in milliseconds use actual animation timestamps during the run. The display skips two frames after each change, then averages over at least 550 ms. Compare the same stretch with the same camera, browser zoom and window size. Presets also control draw distance, tree detail, snow count, reflections and anti-aliasing.
+
+| Setting | Pixel ratio scale | Maximum width | Shadows | AO taps | Speed blur |
+| --- | --- | --- | --- | --- | --- |
+| Low | 66% | 1024 | Off | 0 | Off |
+| Medium | 85% | 1440 | 768 | 3 | Off |
+| High | 100% | 1920 | 1024 | 6 | On |
+| Ultra | 120% | 2880 | 2048 | 9 | On |
+
+The rendering height is also limited to 80% of the maximum width. A/D and the arrow keys use the most recent direction when keys overlap. Snowbanks slow outward motion and rotate the chassis through contact forces. Steering and braking still run at 120 simulation steps per second on all graphics presets.
+
+## Sculta parts
+The R4 uses endplates generated in [Sculta](https://github.com/wrong-nebula/sculta). Choose Garage → Rims → Glacier to fit the optional vented bronze wheels. Run npm.cmd run models to regenerate models/*.sculta and the compact geometry data from model-parts.mjs. Only the exported meshes go into the browser build.

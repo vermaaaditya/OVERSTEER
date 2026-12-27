@@ -1,0 +1,337 @@
+import * as T from 'three'
+import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
+import {Reflector} from 'three/addons/objects/Reflector.js'
+import url from './winter.hdr?url&inline'
+import {heading,grade,surface,clamp} from './physics.mjs'
+import {powder,normalMap} from './snow.js'
+import {makePost} from './post.js'
+export const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.16,1500)
+const renderer=new T.WebGLRenderer({powerPreference:'high-performance'})
+document.body.append(renderer.domElement)
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+const post=makePost(renderer,scene,cam)
+// Fixed rendering budgets so different runs can be compared at the same size.
+const presets={
+ Low:    {scale:.66,cap:1024,range:136,near:0, mid:45, shadow:0,   hz:0, lake:224,lakeHz:12,probe:1.2, flakes:420, samples:0,ao:0,blur:false},
+ Medium: {scale:.85,cap:1440,range:178,near:18,mid:65, shadow:768, hz:25,lake:336,lakeHz:22,probe:.54, flakes:1050,samples:0,ao:3,blur:false},
+ High:   {scale:1,  cap:1920,range:220,near:31,mid:84, shadow:1024,hz:42,lake:464,lakeHz:35,probe:.22, flakes:1750,samples:2,ao:6,blur:true},
+ Ultra:  {scale:1.2,cap:2880,range:300,near:65,mid:140,shadow:2048,hz:60,lake:832,lakeHz:60,probe:.115,flakes:2100,samples:4,ao:9,blur:true}
+}
+export const presetNames=Object.keys(presets)
+let quality=presets.High
+function resize(){
+ cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+ const scale=Math.min(devicePixelRatio*quality.scale,quality.cap/innerWidth,quality.cap*.8/innerHeight)
+ renderer.setPixelRatio(scale)
+ renderer.setSize(innerWidth,innerHeight);post.resize(quality)
+}
+onresize=resize
+export function setGraphics(name){
+ quality=presets[name]||presets.High
+ const size=quality.shadow
+ renderer.shadowMap.enabled=sun.castShadow=!!size
+ if(sun.shadow.mapSize.x!==size){
+  sun.shadow.map?.dispose();sun.shadow.map=null
+  sun.shadow.mapSize.set(size||512,size||512)
+ }
+ shadowTime=1;lastLake=-1;previousHDR=null
+ lake.getRenderTarget().setSize(quality.lake,Math.round(quality.lake*.59))
+ snow.geometry.setDrawRange(0,quality.flakes)
+ scene.fog.density=.00314*Math.max(1,220/quality.range)
+ resize()
+}
+scene.fog=new T.FogExp2(0xb2cde4,.00314)
+scene.background=new T.Color(0xc8dffd)
+new HDRLoader().load(url,t=>{
+ t.mapping=T.EquirectangularReflectionMapping
+ scene.background=scene.environment=t;scene.backgroundIntensity=.88;scene.environmentIntensity=.42
+})
+scene.add(new T.HemisphereLight(0xd0e6ff,0x8796ae,.78))
+const sun=new T.DirectionalLight(0xffe4c7,2.3)
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
+Object.assign(sun.shadow.camera,{left:-37,right:37,bottom:-37,top:37,near:1,far:195})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.camera.layers.enable(1)
+sun.shadow.normalBias=.029;sun.shadow.bias=-.00014;sun.shadow.radius=3
+scene.add(sun,sun.target)
+let seed=217
+export const rand=()=> (seed=seed*16807%2147483647)/2147483647
+const {sin,cos}=Math
+export const V=(...a)=>new T.Vector3(...a)
+const line=[V(0,0,0)]
+for(let i=0;i<2520;i++){
+ const a=heading(i-29.5)
+ line.push(line[i].clone().add(V(sin(a),-grade(i-29.5),-cos(a))))
+}
+export function point(s,x=0,h=0){
+ s=clamp(s,-30,2488)
+ const i=Math.floor(s)+30,a=heading(s)
+ return line[i].clone().lerp(line[i+1],s-Math.floor(s)).add(V(x*cos(a),h,x*sin(a)))
+}
+function mesh(g,m){
+ const o=new T.Mesh(g,m);o.receiveShadow=true;scene.add(o);return o
+}
+function geom(p,uv,idx){
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ if(idx)g.setIndex(idx)
+ g.computeVertexNormals();return g
+}
+const cube=new T.BoxGeometry(),obj=new T.Object3D(),rock=new T.DodecahedronGeometry(1,0)
+const chunks=new Map()
+function add(g,c,p,x,y,z,a=0,tilt=0){
+ const key=Math.floor(p.z/35)
+ if(!chunks.has(key))chunks.set(key,new Map())
+ const batch=chunks.get(key)
+ if(!batch.has(g))batch.set(g,[])
+ obj.position.copy(p);obj.scale.set(x,y,z);obj.rotation.set(tilt,-a,0,'YXZ');obj.updateMatrix()
+ batch.get(g).push([obj.matrix.clone(),new T.Color(c)])
+}
+// Ragged, overlapping boughs, dark below with upper faces carrying snow.
+function spruce(levels=12,branches=8){
+ const p=[],col=[]
+ function tri(a,b,c,t){p.push(...a,...b,...c);for(let j=0;j<3;j++)col.push(t*.85,t*.95,t)}
+ for(let h=0;h<levels;h++){
+ const y=.18+h*.792/levels,r=(1-y)*.227+.012
+ for(let j=0;j<branches;j++){
+ const a=j*6.283185/branches+h*2.41+rand()*.23,w=r*(.68+.52*rand())
+ const tip=[sin(a)*w,y-.063-rand()*.049,cos(a)*w]
+ const l=[sin(a-.52)*w*.55,y,cos(a-.52)*w*.55],b=[sin(a+.52)*w*.55,y,cos(a+.52)*w*.55]
+ const top=[0,Math.min(1,y+.157),0],shade=(.37+rand()*.57)*(.5+y*.52)
+ tri(l,top,tip,shade);tri(tip,top,b,shade*.92)
+ const mid=[0,y-.045,0]
+ tri(l,tip,mid,.047);tri(mid,tip,b,.054)
+ }
+ }
+ const g=geom(p);g.setAttribute('color',new T.Float32BufferAttribute(col,3));return g
+}
+const pine=spruce()
+const terrain=[]
+const road=powder(),ice=powder(true),bank=powder(false,true)
+const lakeY=point(1004).y-2.2
+function shore(s){return clamp(Math.min((s-735)/48,(1050-s)/57),0,1)}
+function rise(s,x){
+ const r=Math.abs(x)
+ if(r<=5.4)return 0
+ const hill=.45+.18*sin(s*.45+x)+.076*cos(s*1.46)
+ const height=r<7?hill*(r-5.4)/1.6:hill+(r-7)*(.16+.105*sin(s*.062+x*.09)+.065*cos(s*.113))
+ if(x<0&&r>7)return T.MathUtils.lerp(height,lakeY-point(s).y-2,shore(s)*clamp((r-7)/10,0,1))
+ return height
+}
+for(let start=-30;start<2440;){
+ let end=Math.min(start+40,2440)
+ for(const split of [788,990])if(split>start)end=Math.min(split,end)
+ for(let kind of [-1,0,1]){
+ const p=[],uv=[],idx=[]
+ const row=kind? [5.4,5.9,6.45,7,8,10,13,17,24,34,52].map(x=>kind*x):[-5.4,-4,-3,-2,-1,0,1,2,3,4,5.4]
+ for(let s=start;s<=end;s++){
+ for(let j=0;j<row.length;j++){
+ const x=row[j],i=p.length/3
+ p.push(...point(s,x,rise(s,x)));uv.push(kind?x/17+sin(s*.31)*.022:.5+x/12,s/12)
+ if(s<end&&j<row.length-1){
+ const k=i+row.length
+ if(kind===-1)idx.push(i,k,i+1,i+1,k,k+1)
+ else idx.push(i,i+1,k,i+1,k+1,k)
+ }
+ }
+ }
+ const tile=mesh(geom(p,uv,idx),kind?bank:surface(start)==='ice'?ice:road)
+ tile.userData.bounds=new T.Box3().setFromObject(tile);terrain.push(tile)
+ }
+ start=end
+}
+for(let s=-28;s<2442;s+=2){
+ for(let k of [-1,1]){
+ const a=heading(s)
+ if(s%12===0){
+ add(cube,0x232d35,point(s,k*5.94,.66),.11,1.34,.13,a)
+ add(cube,0xff5210,point(s,k*5.94,1.18),.134,.23,.15,a)
+ add(cube,0xeefbff,point(s,k*5.94,.97),.135,.088,.15,a)
+ }
+ if(k<0&&shore(s)>0||Math.abs(heading(s+9)-heading(s-9))>.72){
+ const p=point(s,k*6.24,.72),q=point(s+2,k*6.24,.72)
+ add(cube,0x82939c,p.clone().lerp(q,.5),.17,.34,p.distanceTo(q)+.12,heading(s+1),-grade(s))
+ if(s%4===0)add(cube,0x505964,p,.19,1.1,.19,a)
+ }
+ if(k<0&&shore(s)>.01)continue
+ for(let j=0;j<2;j++){
+ const x=k*(9+j*10+rand()*(j?20:9)),h=4+rand()*10
+ if(rand()<.18)continue
+ const base=rise(s,x)-.37
+ add(cube,0x392d2a,point(s,x,base+h*.19),h*.02,h*.4,h*.02)
+ add(pine,rand()>.5?0xe7f1ff:0xbcd4db,point(s,x,base),h,h,h,rand()*6)
+ }
+ if(rand()<.6){
+ const x=k*(8.2+rand()*4),r=rand()*1.7+.18
+ add(rock,0x566575,point(s,x,rise(s,x)),r,r*.82,r,rand()*5)
+ add(rock,0xe7f4ff,point(s,x,rise(s,x)+r*.48),r*.95,r*.52,r)
+ }
+ if(s%6===0&&(k===1||sin(s*.021)>.47)){
+ const h=(4+rand()*6+8*(1+sin(s*.041)))*(s<120?.28:1),x=k*(23+rand()*10),a=rand()*1.6
+ add(rock,0x5c6672,point(s,x,1),10,h,12,a)
+ add(rock,0xe6efff,point(s,x,h*.61),8.7,h*.43,10.5,a)
+ }
+ }
+}
+for(let s of [600,1200,1800,2400]){
+ for(let k of [-1,1])add(cube,0xff4710,point(s,5.6*k,3),.5,6,.5)
+ for(let j=-11;j<=11;j++)for(let r=0;r<2;r++)add(cube,(r+j)%2?0x102438:0xffffff,point(s,j*.5,5.4+r*.5),.51,.5,.55,heading(s))
+}
+const treeSeed=seed
+const midPine=spruce(6,6),farPine=spruce(3,5)
+seed=treeSeed
+const groups=[]
+const treeMat=new T.MeshStandardMaterial({flatShading:true,side:T.DoubleSide,vertexColors:true})
+const objectMat=new T.MeshStandardMaterial({flatShading:true})
+// The paint probe only needs silhouettes and sky. A separate small scene
+// avoids reflecting the entire road, particle system and detailed car six times.
+const proxy=new T.Scene()
+const proxyMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+const floor=new T.Mesh(new T.PlaneGeometry(210,210),new T.MeshBasicMaterial({color:0xb4c7dd}))
+floor.rotation.x=-Math.PI/2;proxy.add(floor)
+for(const chunk of chunks.values()){
+ const group=new T.Group();scene.add(group)
+ let trees,reflection
+ for(const [g,list] of chunk){
+  const m=new T.InstancedMesh(g,g===pine?treeMat:objectMat,list.length)
+  list.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)})
+  m.castShadow=m.receiveShadow=true;group.add(m)
+  m.computeBoundingSphere()
+  if(g===pine){
+   trees=m
+   // Only shadow cameras see this simplified stand of pines.
+   const caster=new T.InstancedMesh(midPine,treeMat,list.length)
+   caster.instanceMatrix=m.instanceMatrix;caster.layers.set(1);group.add(caster)
+   reflection=new T.InstancedMesh(farPine,proxyMat,list.length)
+   reflection.instanceMatrix=m.instanceMatrix;reflection.instanceColor=m.instanceColor
+   proxy.add(reflection)
+  }
+ }
+ const bounds=new T.Box3().setFromObject(group)
+ groups.push({group,trees,reflection,bounds})
+}
+
+// Road and scenery never move. Clamp matrix updates to the moving objects.
+for(const object of [...terrain,...groups.map(item=>item.group),...proxy.children.filter(child=>child!==floor)]){
+ object.updateMatrixWorld(true)
+ object.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false})
+}
+const peaks=new T.Group();scene.add(peaks)
+const peakMaterial=new T.MeshStandardMaterial({flatShading:true,vertexColors:true,side:T.DoubleSide})
+// Divide the skyline into wedges. Three culls each wedge for each camera.
+for(let layer=0;layer<2;layer++){
+ const heights=17,width=34,parts=12
+ const ring=[],colors=[]
+ for(let i=0;i<parts*width;i++)for(let j=0;j<=heights;j++){
+  const a=i/(parts*width)*Math.PI*2,t=j/heights
+  const ridge=sin(a*13+layer)+.55*sin(a*31)+.29*cos(a*61)+.12*sin(a*151)
+  const y=-60+t*(114+ridge*29+layer*38)+rand()*6
+  const r=220+layer*89+95*t+ridge*18+sin(a*82+t*3)*7+rand()*8
+  ring.push(r*sin(a),y,r*cos(a))
+  const c=t>.67+.17*sin(a*27)+rand()*.13?0xf2f6ff:0x566273
+  colors.push(...new T.Color(c))
+ }
+ for(let wedge=0;wedge<parts;wedge++){
+  const p=[],col=[],idx=[]
+  for(let i=0;i<=width;i++)for(let j=0;j<=heights;j++){
+   const k=i*(heights+1)+j
+   const u=3*(wedge*width*(heights+1)+k)%ring.length
+   p.push(ring[u],ring[u+1],ring[u+2]);col.push(colors[u],colors[u+1],colors[u+2])
+   if(i<width&&j<heights)idx.push(k,k+1,k+heights+1,k+1,k+heights+2,k+heights+1)
+  }
+  const g=geom(p,null,idx)
+  g.setAttribute('color',new T.Float32BufferAttribute(col,3))
+  peaks.add(new T.Mesh(g,peakMaterial))
+ }
+}
+
+const lake=new Reflector(new T.CircleGeometry(159,72),{textureWidth:464,textureHeight:272,multisample:0,clipBias:.002})
+lake.position.copy(point(893));lake.position.x-=122;lake.position.z+=24;lake.scale.y=.73;lake.position.y=lakeY;lake.rotation.x=-Math.PI/2
+lake.material.uniforms.grain={value:normalMap}
+lake.material.fragmentShader='uniform sampler2D grain;\n'+lake.material.fragmentShader.replace('vec4 base = texture2DProj( tDiffuse, vUv );',`vec2 uv=vUv.xy/vUv.w;
+ vec3 n=texture2D(grain,uv*6.).rgb;
+ vec4 base=texture2D(tDiffuse,uv+(n.xy-.5)*.012);`).replace('blendOverlay( base.rgb, color )','mix(vec3(.16,.34,.46),base.rgb,.62)+n.r*.06')
+scene.add(lake)
+const ridgeMaterial=new T.MeshStandardMaterial({color:0x64788e,flatShading:true})
+const shoreRocks=new T.InstancedMesh(rock,ridgeMaterial,60);scene.add(shoreRocks)
+for(let i=0;i<60;i++){
+ const a=1.56+i*.054
+ const m=new T.Object3D()
+ m.position.copy(lake.position).add(V(cos(a)*159,-4,sin(a)*113));m.scale.set(14,rand()*19+5,14);m.updateMatrix();shoreRocks.setMatrixAt(i,m.matrix)
+}
+const flakes=new Float32Array(6300)
+for(let i=0;i<flakes.length;i++)flakes[i]=rand()*48-24
+const snow=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
+ uniforms:{clock:{value:0}},transparent:true,depthWrite:false,
+ vertexShader:`uniform float clock;
+ void main(){
+  vec3 p=mod(position-vec3(0.,clock*2.,0.)-cameraPosition+24.,48.)-24.;
+  vec4 v=vec4(mat3(viewMatrix)*p,1.);
+  gl_Position=projectionMatrix*v;
+  gl_PointSize=clamp(14./max(.1,-v.z),1.,10.);
+ }`,
+ fragmentShader:`void main(){gl_FragColor=vec4(1.,1.,1.,.76);}`
+}))
+snow.geometry.setAttribute('position',new T.BufferAttribute(flakes,3))
+snow.frustumCulled=false;scene.add(snow)
+
+const probe=new T.WebGLCubeRenderTarget(64,{type:T.HalfFloatType})
+const mirror=new T.CubeCamera(.25,560,probe)
+export const reflections=probe.texture
+const view=new T.Frustum(),vp=new T.Matrix4(),shadowReach=new T.Box3()
+const offset=V(-46,58,-40),extent=V(115,85,115)
+const lastProbe=V(1e5,0,0)
+let probeTime=1,shadowTime=1,previousHDR=null,elapsed=0
+renderer.shadowMap.autoUpdate=false
+const lakeUpdate=lake.onBeforeRender
+let lastLake=-1
+lake.onBeforeRender=function(...args){
+ // Reflector stores the corresponding projection along with its color target.
+ if(elapsed-lastLake<1/quality.lakeHz||(quality.lakeHz<60&&shadowTime===0&&elapsed-lastLake<1.5/quality.lakeHz))return
+ lastLake=elapsed
+ lakeUpdate.apply(this,args)
+}
+export function render(dt,d,car){
+ elapsed+=dt;probeTime+=dt;shadowTime+=dt
+ const pos=car.position
+ cam.updateMatrixWorld()
+ view.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+ peaks.position.copy(pos)
+ lake.visible=d.s>620&&d.s<1170&&cam.position.y>lakeY
+ shoreRocks.visible=lake.visible
+ const lakePass=lake.visible&&view.intersectsObject(lake)
+ shadowReach.setFromCenterAndSize(pos,extent)
+ for(const item of groups){
+  const {group,bounds,trees,reflection}=item
+  const distance=bounds.distanceToPoint(pos)
+  const shadows=quality.shadow>0&&shadowReach.intersectsBox(bounds)
+  const visible=distance<quality.range&&(shadows||lakePass||view.intersectsBox(bounds))
+  group.visible=visible
+  if(reflection)reflection.visible=distance<69
+  if(!visible)continue
+  if(trees)trees.geometry=distance<quality.near?pine:distance<quality.mid?midPine:farPine
+  for(const m of group.children)m.castShadow=shadows&&m!==trees
+ }
+ for(const tile of terrain){
+  tile.visible=tile.userData.bounds.distanceToPoint(pos)<quality.range
+ }
+ // Keep the light transform and shadow map synchronized between updates.
+ if(shadowTime>=1/quality.hz||sun.target.position.distanceToSquared(pos)>225||d.impact>.15){
+  sun.target.position.copy(pos);sun.target.position.z-=10
+  sun.position.copy(sun.target.position).add(offset)
+  shadowTime=0
+ }
+ snow.material.uniforms.clock.value=elapsed
+ const moved=lastProbe.distanceToSquared(pos)
+ const sliding=d.slide>.06||Math.abs(d.yaw-d.travel)>.1
+ if(previousHDR!==scene.background||moved>1600||(moved>25&&probeTime>quality.probe*(sliding?1.75:1))){
+  previousHDR=proxy.background=scene.background;proxy.backgroundIntensity=scene.backgroundIntensity
+  floor.position.copy(pos)
+  mirror.position.copy(pos);mirror.position.y+=1.2
+  mirror.update(renderer,proxy)
+  lastProbe.copy(pos);probeTime=0
+ }
+ renderer.shadowMap.needsUpdate=shadowTime===0
+ post.draw(d.v)
+}
