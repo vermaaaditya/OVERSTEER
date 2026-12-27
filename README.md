@@ -1,5 +1,22 @@
-# Oversteer • Frostpeak
-Open Oversteer.html directly in a WebGL 2 desktop browser or run npm.cmd run dev from this folder. The standalone version contains the HDRI. Keep the same browser origin to retain the garage and personal best. File URLs can have different storage rules.
+# Oversteer • Winter Series
+Open Oversteer.html directly in a WebGL 2 desktop browser or run npm run dev from this folder. The standalone version contains the HDRI. Keep the same browser origin to retain the garage and personal best. File URLs can have different storage rules.
+
+## New in this build
+
+- The course selector switches between the Frostpeak stage and **Ember Ring**, a two-lap circuit around a wind farm. Each lap is 1.20 km. The circuit has separate daily progress, records and ghosts. Only Frostpeak supports uploading times. Changing course reloads the scene.
+- In Garage, use Previous Edition from the R4 for **Atlas X SUV**. It is available immediately. It has a taller driving view and more body roll. All models share the AWD chassis for fair races.
+- Drive through the floating blue bottles, storing up to two charges. Tap **B**, left Shift or the boost button to spend one. Each burst lasts 1.65 seconds. Braking and pulling the handbrake interrupt thrust. Pickups are independent for each player.
+- Touch controls support simultaneous gas, steering and drift. Slide between left and right without lifting. Landscape gives the best view. Touch devices default to Low graphics unless a preference is saved.
+- **Multiplayer · 1v1** supports private rooms. Both players choose the same course, then one creates a room and privately shares its six-character code. The other enters it and joins. Keep both tabs in the foreground. There is a shared countdown. Exit leaves the race. Results compare local finish times and are unranked. The first finisher should stay until the other finishes.
+- npm run dev and npm run preview use a same-origin WebSocket relay. Rooms last three minutes while waiting. The relay holds two connections per match and forwards position and timing updates in memory. Run both devices against the same server instance. For static hosting and the standalone file, the game uses PeerJS cloud signaling and a direct WebRTC channel. The other driver may see your IP. Networks blocking peer traffic may fail to connect. There is no authoritative server simulation or anti-cheat. The two-browser test uses the local WebSocket relay.
+
+## Handling notes
+
+The fixed-step chassis applies forces at all four contact patches. Rear lock initiates the slide. Rearward torque bias consumes lateral grip under power, while easing off or countersteering lets the rear recover. The chase view follows velocity so the angle between the hood and the road remains visible. This is assisted arcade handling with a simplified friction circle, not a calibrated tire simulation.
+
+References from Stanford's Dynamic Design Lab
+- [Dynamics and Control of Drifting in Automobiles](https://ddl.stanford.edu/publications/thesis/dynamics-and-control-drifting-automobiles) describes rear saturation, drive force coupling and yaw control.
+- [Towards Automated Vehicle Control Beyond the Stability Limits](https://ddl.stanford.edu/publications/journal/towards-automated-vehicle-control-beyond-stability-limits-drifting-along) distinguishes path control through velocity direction from sideslip control through yaw acceleration.
 
 ## Race mode
 Choose Solo Time Trial or race two AI drivers on Rookie, Club or Expert. Club is the default. Accelerate to launch the three cars and start the clock in bot races. Kai drives the gold R4 and Mira drives the blue R4. Arrows beside each name show whether that driver is ahead or behind, followed by the distance in metres. Run Details lists finish times or the remaining distance when you crossed the line.
@@ -14,7 +31,7 @@ The minimap rotates with the car. White marks your position, orange traces the r
 ## Controls
 W or up accelerates, S or down brakes. A and D or the left and right arrows steer. Space is the handbrake. C cycles chase, low, hood, aerial and cinema. Escape pauses and resumes. R restarts. Use the garage before a run or while paused. The cinema camera orbits even during racing.
 
-Ease off before tight corners. Turn in, briefly tap Space to rotate the rear, then countersteer as you reapply power. From 788 m to 990 m the icy lakeside road has less lateral grip. Rear tire tracks use a rolling texture, so only recent marks remain. Snow uses a wrapped light scattering approximation and screen-space occlusion. The car samples a local reflection probe periodically. The high-speed blur is radial. The lake reflection is planar. Asphalt smoke is available via spray(dt, d, 'asphalt') for a future dry stage. This build only drives snow and ice.
+Ease off before tight corners. Turn in, briefly tap Space to rotate the rear, then countersteer as you reapply power. From 788 m to 990 m the icy lakeside road has less lateral grip. Rear tire tracks use a rolling texture, so only recent marks remain. Snow uses a wrapped light scattering approximation and screen-space occlusion. The car samples a local reflection probe periodically. The high-speed blur is radial. The lake reflection is planar. Asphalt smoke is available via spray(dt, d, 'asphalt') for a future dry stage. Ember Ring runs on packed snow.
 
 ## Stage menu and garage
 Choose Summit, Lakeside or Forest during loading, or use the arrows on the stage menu to revisit each view. Drag the scenery to look around. These are three viewpoints on the same timed route.
@@ -37,7 +54,7 @@ Export a self-contained GLB with embedded PBR textures. Use meters, Y up, nose t
 - Garage → Import GLB loads the model locally for the session. Reload to return to the built-in car. Garage choices persist. An imported model still uses the stock handling, wheel positions, exhaust locations and stock ghost silhouette.
 
 ## Development
-Run npm.cmd ci for a clean install. npm.cmd test simulates stage runs and checks drift recovery, braking, snowbank contacts and a gold finish without impacts. npm.cmd run build regenerates dist and Oversteer.html. npm.cmd run verify uses installed Windows Chrome for browser smoke tests. node views.mjs makes temporary test-output views at selected route distances.
+Run npm ci for a clean install. npm test simulates stage runs and checks drift recovery, braking, snowbank contacts and a gold finish without impacts. npm run build regenerates dist and Oversteer.html. npm run verify uses installed Chrome on Windows or Chromium on Linux (override CHROME_PATH) for browser smoke tests. npm run test:duel checks two browser clients with drawing skipped. node views.mjs makes temporary test-output views at selected route distances.
 The phase1 folder preserves the earlier project. Its standalone HTML can be used for a direct handling comparison. The new leaderboard uses a separate local key so older times are preserved.
 
 ## Environment credit
@@ -46,7 +63,7 @@ The phase1 folder preserves the earlier project. Its standalone HTML can be used
 ## Jolt handling
 The single active car uses Jolt Physics (MIT, see JOLT-LICENSE.txt) for X/Z translation and Y rotation at 120 Hz. Grade, road coordinates and snowbank response remain stage-specific. Each tire applies longitudinal and lateral forces at its contact location, with combined grip limits, speed-sensitive steering, Ackermann geometry and progressive rear slip. Pitch, roll and suspension remain visual approximations. State and imported wheels use FL, FR, RL, RR order. Jolt race times use their own save key.
 
-Run npm.cmd test for comparison with the old handling, six full route simulations, and the parked steering check. With the dev server on 5182, node audio-browser.test.mjs http://127.0.0.1:5182/ checks both visible steering directions, automatic engine sound and acceleration. npm.cmd run verify exercises the offline game.
+Run npm test for comparison with the old handling, six full route simulations, and the parked steering check. With the dev server on 5182, node audio-browser.test.mjs http://127.0.0.1:5182/ checks both visible steering directions, automatic engine sound and acceleration. npm run verify exercises the offline game.
 
 ## Engine audio
 The game creates eight built-in engine loops at first start. The mixer crossfades throttle and overrun at 1200, 3000, 4800 and 6600 RPM, with live combustion harmonics, turbo, tire and shift effects. No external files or downloads are needed.
@@ -80,4 +97,8 @@ Use the Graphics list on the title screen or the preset selector beneath Pause. 
 The rendering height is also limited to 80% of the maximum width. A/D and the arrow keys use the most recent direction when keys overlap. Snowbanks slow outward motion and rotate the chassis through contact forces. Steering and braking still run at 120 simulation steps per second on all graphics presets.
 
 ## Sculta parts
-The R4 chassis, wheel arches, bonnet, canopy, wing endplates and optional Glacier rims are generated in [Sculta](https://github.com/wrong-nebula/sculta). Choose Garage → Rims → Glacier to fit the optional vented bronze wheels. Run npm.cmd run models to regenerate models/*.sculta and the compact geometry data from model-parts.mjs. Only the exported meshes go into the browser build.
+The R4 chassis, wheel arches, bonnet, canopy, wing endplates and optional Glacier rims are generated in [Sculta](https://github.com/wrong-nebula/sculta). Choose Garage → Rims → Glacier to fit the optional vented bronze wheels. Run npm run models to regenerate models/*.sculta and the compact geometry data from model-parts.mjs. Only the exported meshes go into the browser build.
+
+## Sound effects
+
+[Interface Sounds 1.0 by Kenney](https://opengameart.org/content/interface-sounds), CC0. The pickup, boost and split cues use confirmation_001, maximize_004 and tick_002 converted to mono WAV. See sounds/LICENSE.txt.

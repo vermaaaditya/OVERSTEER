@@ -1,6 +1,7 @@
+import {circuit,title,bestKey} from './course.mjs'
 import css from './phase3.css?inline'
 
-const key='oversteer:frostpeak:career1'
+const key=circuit?'oversteer:ember:career1':'oversteer:frostpeak:career1'
 const today=()=>new Date().toISOString().slice(0,10)
 const times=t=>Math.floor(Math.round(t*1000)/60000)+':'+(Math.round(t*1000)%60000/1000).toFixed(3).padStart(6,'0')
 const challenges=[
@@ -22,15 +23,15 @@ export function initPhase3(){
  document.head.append(style)
  const dialog=document.createElement('dialog')
  dialog.id='p3-dialog'
- dialog.setAttribute('aria-label','Frostpeak race centre')
- dialog.innerHTML=`<div class="titlebar"><strong>FROSTPEAK</strong><button aria-label="Close" data-action="close">×</button></div>
+ dialog.setAttribute('aria-label',title+' race centre')
+ dialog.innerHTML=`<div class="titlebar"><strong>${title}</strong><button aria-label="Close" data-action="close">×</button></div>
  <nav>${['daily','results','rankings','rewards'].map(id=>'<button data-tab="'+id+'">'+id+'</button>').join('')}</nav>
  <div class="contents"></div><div class="status" aria-live="polite"></div>`
  document.body.append(dialog)
  dialog.addEventListener('keydown',e=>e.stopPropagation())
  const $=sel=>dialog.querySelector(sel)
  const content=$('.contents'),status=$('.status')
- const previous=read('frost-jolt1')
+ const previous=read(bestKey)
  const profile=read(key)||{count:validTime(previous?.time)?1:0,clean:0,history:[],wins:[],last:null}
  const history=profile.history
  if(!history.length&&validTime(previous?.time))history.push({time:previous.time,day:'Previous best'})
@@ -82,15 +83,15 @@ export function initPhase3(){
     rewards.map(([type,id,title,desc])=>line(title+'<div class="muted">'+desc+'</div>',unlocked(type,id)?'<span class="ok">Ready ✓</span>':'Locked')).join('')+
     '<p class="muted">Equip unlocked items in the garage. Progress stays on this device.</p>'
   }else if(tab==='results'){
-   if(!run){content.innerHTML=hero('Last run','Grid ready','Finish Frostpeak to unlock your first result.');return}
+   if(!run){content.innerHTML=hero('Last run','Grid ready','Finish this course to unlock your first result.');return}
    content.innerHTML=hero('Latest finish / '+run.day,times(run.time),run.dailyWon?'Daily challenge complete':'Daily challenge missed')+
     (run.race?'<div class="eyebrow">AI race · ' +raceText(run.race.level)+'</div>'+run.race.rows.map((r,i)=>line('P'+(i+1)+' · '+raceText(r.name),r.time?times(r.time):Math.ceil(2400-r.s)+' m to go')).join(''):'')+
     line('Drift time',run.drift.toFixed(1)+' s')+line('Bank impacts',run.impacts)+
     (run.unlocks.length?line('Unlocked',run.unlocks.join(' · ')):'')+
     '<div class="actionbar"><button class="primary" data-action="share">Share result</button><button data-action="rank">View rankings</button></div>'
   }else{
-   content.innerHTML='<div class="eyebrow">Frostpeak / Top 10</div><div class="actionbar">'+
-    ['device','world'].map(id=>'<button data-board="'+id+'" aria-pressed="'+(board===id)+'">'+id+'</button>').join('')+
+   content.innerHTML='<div class="eyebrow">'+title+' / Top 10</div><div class="actionbar">'+
+    (circuit?['device']:['device','world']).map(id=>'<button data-board="'+id+'" aria-pressed="'+(board===id)+'">'+id+'</button>').join('')+
     '</div><div id="p3-ranks"></div>'
    if(board==='device')$('#p3-ranks').innerHTML=history.map((r,i)=>line('<div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+r.day,times(r.time))).join('')||'<p>Your first finish will appear here.</p>'
    else world()
@@ -124,8 +125,8 @@ export function initPhase3(){
  async function share(){
   const run=profile.last
   if(!run){open('results');return}
-  const msg='Oversteer • Frostpeak in '+times(run.time)+' • '+run.drift.toFixed(1)+'s drifting • '+run.impacts+' impacts. Can you beat it?'
-  const url='https://oversteer-five.vercel.app/'
+  const msg='Oversteer • '+title+' in '+times(run.time)+' • '+run.drift.toFixed(1)+'s drifting • '+run.impacts+' impacts. Can you beat it?'
+  const url='https://oversteer-five.vercel.app/'+(circuit?'?track=ember':'')
   try{
    if(navigator.share){await navigator.share({title:'Oversteer',text:msg,url});return}
    await navigator.clipboard.writeText(msg+' '+url)

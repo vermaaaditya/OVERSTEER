@@ -208,6 +208,10 @@ button:hover,#reset:hover{background:#ff713c}
  <div id="angles"><button data-view="0" aria-pressed="true">SUMMIT</button><button data-view="1">LAKESIDE</button><button data-view="2">FOREST</button></div></div>
 </div>
 <script>
+if(new URLSearchParams(location.search).get('track')==='ember'){
+ document.querySelector('.introbrand small').textContent='EMBER RING  /  WINTER SERIES'
+ document.querySelectorAll('#angles button').forEach((b,i)=>b.textContent=['GRID','TURBINES','RIDGE'][i])
+}
 window.opening=0
 document.getElementById('angles').onclick=function(e){
  if(!e.target.dataset.view)return
@@ -222,8 +226,13 @@ window.addEventListener('error',function(){
  const s=document.getElementById('loadstate')
  if(s&&!document.body.classList.contains('ready'))s.textContent='CANNOT START · RELOAD WITH WEBGL 2 ENABLED'
 })
-</script><div id="shade"></div><div id="menu"><header><strong><i></i>OVERSTEER</strong><div id="gfx"><div id="meters"><output id="fps">–</output> FPS <em id="ms"></em></div><label for="quality">GRAPHICS</label><select id="quality" aria-label="Graphics preset" title="Graphics preset · G to cycle"></select><small>G</small></div></header>
-<main><label id="field">RACE MODE <select id="opponents" aria-label="Race mode"><option value="0">SOLO TIME TRIAL</option><option value="1">2 BOTS · ROOKIE</option><option value="2" selected>2 BOTS · CLUB</option><option value="3">2 BOTS · EXPERT</option></select></label><label id="tag" hidden>01 &nbsp; / &nbsp; ALPINE TIME TRIAL</label><h1 id="title">FROSTPEAK</h1>
+</script><div id="shade"></div><dialog id="lobby"><button id="cancelRoom" aria-label="Close room">×</button><strong>HEAD TO HEAD</strong>
+<p id="roomTrack"></p><p>Choose the same course on both devices. Share the code privately. The countdown starts when your rival connects.</p>
+<button id="hostRoom">CREATE ROOM</button>
+<div><input id="roomCode" maxlength="6" placeholder="CODE" aria-label="Room code" autocomplete="off"><button id="joinRoom">JOIN</button></div>
+<output id="roomStatus" aria-live="polite"></output><p>Unranked race. Static builds use PeerJS and may share your IP with your rival. Leaving ends your race.</p></dialog>
+<div id="menu"><div id="ticker" aria-label="Soon on Roblox"><div aria-hidden="true"><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small></div></div><header><strong><i></i>OVERSTEER</strong><div id="gfx"><div id="meters"><output id="fps">–</output> FPS <em id="ms"></em></div><label for="quality">GRAPHICS</label><select id="quality" aria-label="Graphics preset" title="Graphics preset · G to cycle"></select><small>G</small></div></header>
+<main><div id="field"><select id="track" aria-label="Course"><option value="snow">STAGE · FROSTPEAK</option><option value="ember">CIRCUIT · EMBER RING</option></select><select id="opponents" aria-label="Race mode"><option value="0">SOLO TIME TRIAL</option><option value="1">2 BOTS · ROOKIE</option><option value="2" selected>2 BOTS · CLUB</option><option value="3">2 BOTS · EXPERT</option><option value="4">MULTIPLAYER · 1V1</option></select></div><label id="tag" hidden>01 &nbsp; / &nbsp; ALPINE TIME TRIAL</label><h1 id="title">FROSTPEAK</h1>
 <small id="conditions">2.40 KM &nbsp; • &nbsp; PACKED SNOW &nbsp; • &nbsp; −8°C</small>
 <section><span><small>CAR</small><b id="ride">R4 TURBO</b></span><span><small>GOLD</small><b>1:35.000</b></span><span><small>BEST</small><b id="best">–:––.–––</b></span></section>
 <div class="actions"><button id="go">START STAGE &nbsp; ❯❯</button><button class="secondary" id="openGarage">GARAGE</button></div>
@@ -231,7 +240,7 @@ window.addEventListener('error',function(){
 <nav id="after" hidden><button id="results">RUN DETAILS</button><button id="shareRun">SHARE RUN ↗</button></nav>
 </main>
 <button id="home" hidden>STAGE MENU</button><div id="shots"><button id="previousView" aria-label="Previous scenic view">‹</button><small id="viewName">01 &nbsp; SUMMIT</small><button id="nextView" aria-label="Next scenic view">›</button></div>
-<footer><small><kbd>WASD</kbd> DRIVE &nbsp; <kbd>SPACE</kbd> HANDBRAKE &nbsp; <kbd>R</kbd> RETRY &nbsp; <kbd>C</kbd> CAMERA &nbsp; <kbd>ESC</kbd> PAUSE</small><small>AWD &nbsp; / &nbsp; 6 SPEED</small></footer></div><aside id="garage" hidden>
+<footer><small><kbd>WASD</kbd> DRIVE &nbsp; <kbd>SPACE</kbd> HANDBRAKE &nbsp; <kbd>B</kbd> BOOST &nbsp; <kbd>R</kbd> RETRY &nbsp; <kbd>C</kbd> CAMERA &nbsp; <kbd>ESC</kbd> PAUSE</small><small>AWD &nbsp; / &nbsp; 6 SPEED</small></footer></div><aside id="garage" hidden>
  <div class="workshop">
  <label>01 &nbsp; / &nbsp; SERVICE BAY</label>
  <h1>GARAGE</h1>
@@ -247,5 +256,5 @@ window.addEventListener('error',function(){
  <div class="orbit"><small>ORBIT</small><input id="rotate" aria-label="Camera orbit" type="range" min="-180" max="180" value="-46"><button id="zoom" title="Zoom toggle">＋</button></div>
  <small id="inspectHint">DRAG TO ROTATE &nbsp; / &nbsp; SCROLL TO ZOOM</small>
  </div>
-</aside><div id="hud" hidden><span><small>STAGE TIME</small><b id="timer"></b></span><div id="guidance"><svg id="turnIcon" viewBox="0 0 60 60" role="img"><path/></svg><span><b id="note"></b><small id="metres"></small></span><div id="then">THEN<svg id="nextIcon" viewBox="0 0 60 60" role="img"><path/></svg></div><progress max="2400" id="bar"></progress></div><button style="pointer-events:auto" id="pause">Ⅱ</button><button id="camera">C / CHASE</button><small id="tach"></small><div id="position" hidden><strong id="place"></strong><div id="gaps"></div></div><small id="launch" hidden>ACCELERATE TO START</small><div id="alerts"><small id="ice" hidden>ICE</small><small id="split"></small><small id="drift"></small></div><button id="stageMap" title="Stage map · M"><canvas id="route"></canvas><small>M ＋</small></button><b id="speed"></b><div id="touch" style="pointer-events:auto"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="Space">HB</button><button data-k="KeyS">▼</button><button data-k="KeyW">▲</button></div></div>
+</aside><div id="hud" hidden><span><small id="lap">STAGE TIME</small><b id="timer"></b></span><div id="guidance"><svg id="turnIcon" viewBox="0 0 60 60" role="img"><path/></svg><span><b id="note"></b><small id="metres"></small></span><div id="then">THEN<svg id="nextIcon" viewBox="0 0 60 60" role="img"><path/></svg></div><progress max="2400" id="bar"></progress></div><button style="pointer-events:auto" id="pause">Ⅱ</button><button id="camera">C / CHASE</button><small id="tach"></small><div id="position" hidden><strong id="place"></strong><div id="gaps"></div></div><small id="launch" hidden>ACCELERATE TO START</small><div id="alerts"><small id="ice" hidden>ICE</small><small id="split"></small><small id="drift"></small></div><button id="stageMap" title="Stage map · M"><canvas id="route"></canvas><small>M ＋</small></button><b id="speed"></b><button id="nitro" aria-label="Use boost">BOOST · 0</button><div id="touch"><div id="steering"><button data-k="KeyA" aria-label="Steer left">❮</button><button data-k="KeyD" aria-label="Steer right">❯</button></div><div id="pedals"><button data-k="Space">DRIFT</button><button data-k="KeyS">BRAKE</button><button data-k="KeyW">GAS</button></div></div></div>
 <script type="module" src="/main.js"></script></html>

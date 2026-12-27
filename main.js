@@ -1,3 +1,10 @@
+import {circuit,title,conditions,bestKey,lap} from './course.mjs'
+import {activate,collect} from './boost.mjs'
+import {pickups} from './pickups.js'
+import {multiplayer} from './multiplayer.js'
+import {effect} from './audio.js'
+import raceCss from './race.css?inline'
+document.head.appendChild(document.createElement('style')).textContent=raceCss
 import {navigate,mapSize} from './navigation.js'
 import {initPhase3} from "./phase3.js"
 import {scene,showRoom,cam,render,V,point,setGraphics,presetNames} from './stage.js'
@@ -22,7 +29,7 @@ function chooseQuality(name){
  save('graphics-preset',selector.value)
  resetMeter()
 }
-chooseQuality(read('graphics-preset','High'))
+chooseQuality(read('graphics-preset',matchMedia('(pointer:coarse)').matches?'Low':'High'))
 selector.onchange=()=>{chooseQuality(selector.value);selector.blur()}
 function updateMeter(now){
  if(warmup>0){warmup--;windowStart=now;return}
@@ -33,23 +40,40 @@ function updateMeter(now){
  $('ms').textContent=(elapsed/frames).toFixed(1)+' ms'
  frames=0;windowStart=now
 }
-let pb=read('frost-jolt1',null)
+let pb=read(bestKey,null)
 const fmt=t=>Math.floor(Math.round(t*1000)/60000)+':'+(Math.round(t*1000)%60000/1000).toFixed(3).padStart(6,'0')
 if(pb)$('best').textContent=fmt(pb.time)
 let mode='menu',d=reset(),time=0,trace=[],split='',until=0,acc=0,prior,view=0,snap=true
 const career=initPhase3()
 const opponents=$('opponents')
+const track=$('track')
+track.value=circuit?'ember':'snow'
+track.onchange=()=>{
+ const url=new URL(location.href)
+ if(track.value==='ember')url.searchParams.set('track','ember')
+ else url.searchParams.delete('track')
+ location.assign(url)
+}
+$('roomTrack').textContent=title+' / '+(circuit?'2 LAPS':'SPRINT')
+$('title').textContent=title
+$('conditions').textContent=conditions
+const startText=()=>level===4?'MULTIPLAYER  ❯❯':circuit?'START CIRCUIT  ❯❯':'START STAGE  ❯❯'
+const duel=multiplayer((rival,x)=>start(false,rival,x),(mine,theirs)=>{
+ $('tag').textContent=!theirs?'RIVAL LEFT':mine===theirs?'DRAW':mine<theirs?'P1 / 2   ·   VICTORY':'P2 / 2   ·   FINISH'
+ $('conditions').textContent=theirs?'RIVAL   '+fmt(theirs)+'   ·   GAP   '+Math.abs(mine-theirs).toFixed(3)+' S':'UNRANKED RACE'
+})
 let level=read('frostpeak-difficulty',2)
-if(!Number.isInteger(level)||!difficulties[level])level=2
+if(!Number.isInteger(level)||(!difficulties[level]&&level!==4))level=2
 opponents.value=String(level)
-opponents.onchange=()=>{level=Number(opponents.value);save('frostpeak-difficulty',level);opponents.blur()}
+$('go').textContent=startText()
+opponents.onchange=()=>{level=Number(opponents.value);$('go').textContent=startText();save('frostpeak-difficulty',level);opponents.blur()}
 const models=rivalModels(grid(2).map(b=>b.color))
 let bots=[],waiting=false
 function updateRivals(dt){
  for(const [i,model] of models.entries()){
   const b=bots[i],car=model.root
   car.visible=false
-  if(!b||mode!=='run'||b.finish)continue
+  if(!b||(duel.active&&duel.left)||mode!=='run'||b.finish)continue
   const gap=b.s-d.s,dx=Math.abs(b.x-d.x)
   if(gap>140||gap< -22)continue
   // Ghost through contact and keep a trailing car out of the chase camera.
@@ -65,8 +89,14 @@ function updateRivals(dt){
 function raceHud(){
  $('position').hidden=!bots.length
  $('launch').hidden=!waiting
+ if(duel.active){
+  $('gaps').hidden=duel.left
+  $('place').textContent=duel.left?'RIVAL LEFT':'P'+place(bots,d.s)+' / 2'
+  $('launch').textContent=Math.ceil(duel.remaining/1000)||'GO'
+ }
  if(!bots.length)return
- $('place').textContent=waiting?'GRID  /  3':'P'+place(bots,d.s)+' / 3'
+ if(!duel.active)$('gaps').hidden=false
+ if(!duel.active)$('place').textContent=waiting?'GRID  /  3':'P'+place(bots,d.s)+' / 3'
  $('gaps').textContent=bots.map(b=>{
   const gap=b.s-d.s
   return b.name.padEnd(5)+(b.finish?'FIN':waiting?'READY':Math.abs(gap)<.5?'EVEN':(gap>0?'↑ ':'↓ ')+Math.round(Math.abs(gap))+' m')
@@ -75,13 +105,13 @@ function raceHud(){
 let driftSeconds=0,inSlide=false,lastCrash=0,crashPulse=0,sideHit=0
 const stock={paint:'#ec4316',rim:0,wing:2,kit:1,livery:0,vehicle:0}
 let config={...stock,...read('r4',{})}
-const choices={wing:['Clean','Club','Rally'],rim:['Arctic','Forged','Carbon','Glacier'],kit:['Stock','Street','Wide'],vehicle:['R4 Turbo','Alpine RS'],livery:['Rally','Summit','Pure']}
-const locked=k=>['livery','vehicle'].includes(k)&&!career.isUnlocked(k,config[k])
+const choices={wing:['Clean','Club','Rally'],rim:['Arctic','Forged','Carbon','Glacier'],kit:['Stock','Street','Wide'],vehicle:['R4 Turbo','Alpine RS','Atlas X SUV'],livery:['Rally','Summit','Pure']}
+const locked=k=>!(k==='vehicle'&&config.vehicle===2)&&['livery','vehicle'].includes(k)&&!career.isUnlocked(k,config[k])
 for(const k in choices)if(!choices[k][config[k]]||locked(k))config[k]=stock[k]
 const surfaceCanvas=document.querySelector('body>canvas')
 let hood=false,opening=0,zoom=1,angle=-46,focus=-46,height=2.2,drag,menuAngle=-.72,introTime=0
 let viewIndex=0,autoOrbit=true
-const locations=[0,897,360],names=['SUMMIT','LAKESIDE','FOREST']
+const locations=[0,897,360],names=circuit?['GRID','TURBINES','RIDGE']:['SUMMIT','LAKESIDE','FOREST']
 function changeScenery(delta){
  viewIndex=(viewIndex+delta+3)%3
  $('viewName').textContent='0'+(viewIndex+1)+'  /  '+names[viewIndex]
@@ -168,15 +198,18 @@ $('model').onchange=async e=>{
 }
 updateGarage()
 function show(state){
- mode=state;keys.clear()
+ mode=state;keys.clear();releaseTouch()
+ $('ticker').hidden=state!=='menu'
+ $('pause').textContent=duel.active?'EXIT':'❚❚'
+ $('after').hidden=duel.active||state!=='finish'
  $('field').hidden=state!=='menu'
  $('tag').hidden=state==='menu'
  $('shots').hidden=state!=='menu'
  $('home').hidden=!['paused','finish'].includes(state)
  if(state!=='run')ghost.visible=false
- $('after').hidden=state!=='finish';$('activity').hidden=state==='finish'
+ $('activity').hidden=state==='finish'
  introTime=0;drag=null
- if(state!=='finish')$('conditions').textContent='2.40 KM   ·   PACKED SNOW   ·   −8°C'
+ if(state!=='finish')$('conditions').textContent=conditions
  $('dailyline').textContent=career.dailySummary()
  ;(state==='run'?$('hud'):document.querySelector('header')).append(gfx)
  resetMeter()
@@ -184,43 +217,52 @@ function show(state){
  $('shade').hidden=state==='run'
  $('garage').hidden=state!=='garage'
  $('hud').hidden=state!=='run'
- if(state!=='run')mute()
+ if(state!=='run'){mute();animateCar({...d,boost:0,fire:0},0)}
 }
 $('home').onclick=()=>{
+ duel.close()
  d=reset();time=until=acc=0;trace=[];resetSnow();clearSpray();animateCar(d,0)
- $('title').textContent='FROSTPEAK'
+ $('title').textContent=title
  $('tag').textContent='01  /  ALPINE TIME TRIAL'
- $('go').textContent='START STAGE  ❯❯'
+ $('go').textContent=startText()
  show('menu');changeScenery(0)
 }
-function start(retry=false){
+function start(retry=false,rival=null,x=0){
  if(mode==='garage')return
+ if(level===4&&!rival){
+  if(mode==='run')return
+  duel.open();return
+ }
  soundStart()
  if(mode!=='paused'||retry){
  d=reset();time=until=acc=0;trace=[];resetSnow();clearSpray();career.start()
- mapSize(false);bots=grid(level);waiting=bots.length>0
+ mapSize(false);bots=rival?[rival]:grid(level);waiting=bots.length>0
+ d.x=x
+ $('launch').textContent='ACCELERATE TO START'
  driftSeconds=lastCrash=crashPulse=0;inSlide=false
  }
  raceHud();snap=true;last=performance.now();show('run')
 }
 function pause(){
  if(mode!=='run')return
- show('paused');$('title').textContent='PAUSED';$('go').textContent='RESUME  ❯❯';$('tag').textContent='FROSTPEAK / '+fmt(time)
+ if(duel.active){$('home').click();return}
+ show('paused');$('title').textContent='PAUSED';$('go').textContent='RESUME  ❯❯';$('tag').textContent=title+' / '+fmt(time)
 }
 const cameras=['CHASE','LOW','HOOD','AERIAL','CINEMA']
 $('camera').onclick=()=>{view=(view+1)%cameras.length;snap=true;$('camera').textContent='C / '+cameras[view]}
 $('go').onclick=()=>start()
 $('pause').onclick=pause
-onblur=pause
+onblur=()=>{keys.clear();releaseTouch();if(!duel.active)pause()}
 onkeydown=e=>{
- if(document.querySelector('#p3-dialog[open]'))return
+ if(document.querySelector('dialog[open]'))return
  if(e.key==='Enter'&&e.target.tagName==='BUTTON')return
  if(mode==='garage'){if(e.code==='Escape')$('done').click();return}
  if(e.code==='KeyG'&&!e.repeat){chooseQuality(presetNames[(selector.selectedIndex+1)%presetNames.length]);return}
- if(e.target===opponents)return
+ if(e.target===opponents||e.target===track)return
  if(e.target===selector&&['ArrowDown','ArrowUp','Enter','Space'].includes(e.code))return
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
+ if(e.code==='KeyB'||e.code==='ShiftLeft')return boost()
  if(e.code==='KeyM'&&mode==='run')return $('stageMap').click()
  if(e.code==='KeyC'&&mode==='run')return $('camera').click()
  if(e.code==='Escape')return mode==='paused'?start():pause()
@@ -228,39 +270,72 @@ onkeydown=e=>{
  keys.add(e.code)
 }
 onkeyup=e=>keys.delete(e.code)
-for(const b of document.querySelectorAll('[data-k]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)}
- b.onlostpointercapture=()=>keys.delete(b.dataset.k)
+function boost(){
+ if(mode==='run'&&!waiting&&activate(d))effect('nitro')
+}
+$('nitro').onclick=boost
+const touches=new Map()
+const pads=[...document.querySelectorAll('[data-k]')]
+function updateTouch(){
+ for(const b of pads)b.classList.toggle('down',[...touches.values()].includes(b.dataset.k))
+}
+function releaseTouch(){touches.clear();updateTouch()}
+for(const b of pads){
+ b.onpointerdown=e=>{
+  e.preventDefault();b.setPointerCapture(e.pointerId)
+  touches.set(e.pointerId,b.dataset.k);updateTouch()
+ }
+ b.onpointermove=e=>{
+  if(!touches.has(e.pointerId))return
+  const next=document.elementFromPoint(e.clientX,e.clientY)
+  if(next?.dataset.k&&next.parentNode===b.parentNode){
+   touches.set(e.pointerId,next.dataset.k);updateTouch()
+  }
+ }
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{touches.delete(e.pointerId);updateTouch()}
+ b.oncontextmenu=e=>e.preventDefault()
 }
 function tick(){
- const gas=keys.has('KeyW')||keys.has('ArrowUp'),brake=keys.has('KeyS')||keys.has('ArrowDown'),hb=keys.has('Space')
+ const held=touches.size?new Set([...keys,...touches.values()]):keys
+ const gas=held.has('KeyW')||held.has('ArrowUp'),brake=held.has('KeyS')||held.has('ArrowDown'),hb=held.has('Space')
  if(waiting){
-  if(!gas)return
+  if(duel.active?duel.remaining>0:!gas)return
   waiting=false;$('launch').hidden=true
  }
  let input=0
  // The newest direction wins when adjacent key presses overlap.
- for(const key of keys){
+ for(const key of held){
   if(key==='KeyD'||key==='ArrowRight')input=1
   if(key==='KeyA'||key==='ArrowLeft')input=-1
  }
  const old=d.s
  drive(d,input,gas,brake,hb)
+ if(collect(d,old))effect('pickup')
  inSlide=d.v>8&&Math.abs(d.yaw-d.travel)>.14&&d.scrape<.15
  if(inSlide)driftSeconds+=step
  if(d.crashId!==lastCrash){lastCrash=d.crashId;sideHit=d.crashSide;crashPulse=d.crashStrength}
- time+=step
- if(bots.length)advanceGrid(bots,d,time)
+ time=duel.active?duel.elapsed:time+step
+ if(bots.length&&!duel.active)advanceGrid(bots,d,time)
  const {s,x,yaw}=d
- if(trace.length<=time*20)trace.push([s,x,yaw])
+ if(!duel.active&&trace.length<=time*20)trace.push([s,x,yaw])
  if(Math.floor(s/600)>Math.floor(old/600)){
- split='S'+Math.floor(s/600)+'  '+fmt(time);until=time+2
+ split=(circuit&&Math.floor(s/600)===2?'LAP 1':'S'+Math.floor(s/600))+'  '+fmt(time);until=time+2
+ effect('tick')
  }
  if(s>=2400){
  time=Math.round(time*1000)/1000
  driftSeconds=Math.round(driftSeconds*1000)/1000
+ if(duel.active){
+  show('finish')
+  $('title').textContent=fmt(time)
+  $('tag').textContent='FINISHED   /   WAITING FOR RIVAL'
+  $('conditions').textContent='HEAD TO HEAD'
+  $('go').textContent='NEW ROOM  ❯❯'
+  duel.done(d,config.vehicle===2,time)
+  return
+ }
  const record=!pb||time<pb.time
- if(record){pb={time,trace};$('best').textContent=fmt(time);save('frost-jolt1',pb)}
+ if(record){pb={time,trace};$('best').textContent=fmt(time);save(bestKey,pb)}
  const race=bots.length?{level:difficulties[level],rows:standings(bots,time)}:null
  const result=career.finish({time,drift:driftSeconds,impacts:d.crashId,race})
  show('finish')
@@ -298,15 +373,16 @@ function camera(dt){
  }
  cam.lookAt(center.add(target));cam.fov=fov/(shop?zoom:1)
  }else if(mode==='run'||snap){
- const dir=travel*.66+yaw*.14+heading(s)*.20
- const chaseRate=13+9*d.slide
- let back=view===1?5.35:6.45
+ const dir=travel*.76+yaw*.04+heading(s)*.20
+ const chaseRate=13-5*d.drift
+ let back=view===1?5.35:6.45+.61*d.drift+(config.vehicle===2?.46:0)
+ if(narrow)back+=1.65
  let pos=car.position.clone().add(V(-Math.sin(dir)*back,view===1?1.87:3.07,Math.cos(dir)*back))
  const aim=dir*.47+heading(s+5)*.53
  let target=car.position.clone().add(V(Math.sin(aim)*8,(view===1?.86:1.12)-8*grade(s),-Math.cos(aim)*8))
- cam.fov=57+v*.34
+ cam.fov=(narrow?72:57)+v*.34+Math.min(1,d.boost*3)*6
  if(view===2){
- pos=car.localToWorld(V(0,1.33,-1.03));target=car.localToWorld(V(0,.84,-14));cam.fov=77
+ pos=car.localToWorld(V(0,config.vehicle===2?1.62:1.33,-1.03));target=car.localToWorld(V(0,.84,-14));cam.fov=77
  }else if(view===3){
  pos=point(s-11,x*.32,11.6);target=point(s+8,x*.57);cam.fov=60
  }else if(view===4){
@@ -326,6 +402,7 @@ let nextHud=0,last=performance.now()
 function frame(now){
  if(mode!=='run'&&now!==last&&now-last<42){requestAnimationFrame(frame);return}
  const dt=Math.max(0,Math.min(.14,(now-last)/1000));last=now
+ if(duel.active)duel.update(d,config.vehicle===2,dt)
  if(mode==='run'){
  updateMeter(now);acc+=dt
  while(acc>=step&&mode==='run'){tick();acc-=step}
@@ -334,6 +411,9 @@ function frame(now){
  navigate(d,bots,time<until?split:'',now)
  if(now>=nextHud){
  nextHud=now+50;raceHud()
+ if(circuit)$('lap').textContent='LAP '+(s<lap?1:2)+' / 2'
+ $('nitro').classList.toggle('charged',!!(d.charges||d.boost))
+ $('nitro').textContent=d.boost?'BOOST '+d.boost.toFixed(1):'BOOST '+(matchMedia('(pointer:coarse)').matches?'':'[B] ')+d.charges+'/2'
  $('drift').textContent=crashPulse>.16?'IMPACT':inSlide?'DRIFT   '+driftSeconds.toFixed(1)+' s':d.scrape>.4?'SNOWBANK':''
  $('speed').innerHTML=Math.round(v*3.6)+' <small>KM/H</small>'
  $('tach').innerHTML='G'+gear+' &nbsp; '+Math.round(rpm/10)*10+' RPM<em style="transform:scaleX('+rpm/7500+')"></em>'
@@ -353,8 +433,9 @@ function frame(now){
  }else{
  car.position.copy(point(d.s,d.x,.012));car.rotation.set(-grade(d.s),-d.yaw,0,'YXZ')
  }
- if(mode==='run'){animateCar(d,dt)}else if(mode==='garage'){animateCar({...d,fire:0,roll:0,load:0,braking:false,steer:0,wheels:[0,0,0,0]},0)}
+ if(mode==='run'){animateCar(d,dt)}else if(mode==='garage'){animateCar({...d,boost:0,fire:0,roll:0,load:0,braking:false,steer:0,wheels:[0,0,0,0]},0)}
  camera(dt)
+ pickups(d,time,mode==='run')
  updateRivals(dt)
  if(mode==='garage')showRoom(car)
  else{

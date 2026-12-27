@@ -14,3 +14,4 @@ for(let speed of [6,12,22,32,40])for(let s of [0,800])for(let gas of [true,false
  if(max>.71||!isFinite(d.v)){failed++;console.log(speed,s,gas,brake,hb,max.toFixed(3))}
 }
 console.log('worst',worst,'failed',failed)
+if(failed)process.exitCode=1

@@ -1,3 +1,4 @@
+import {circuit} from './course.mjs'
 import * as T from 'three'
 
 const n=512, size=n*n
@@ -80,6 +81,7 @@ export function powder(ice=false,bank=false){
  sh.fragmentShader='uniform sampler2D ruts;uniform float cursor;\n'+sh.fragmentShader
  .replace('#include <map_fragment>',`#include <map_fragment>
  float roadS=vMapUv.y*12.;
+ ${circuit?"roadS+=1200.*floor((cursor-roadS+.25)/1200.);":""}
  vec2 rutUV=vec2(vMapUv.x,roadS/128.);
  float mask=${bank?'0.':'1.'}*step(0.,vMapUv.x)*step(vMapUv.x,1.)*step(cursor-88.,roadS)*step(roadS,cursor+.25);
  float rut=texture2D(ruts,rutUV).r*mask;
