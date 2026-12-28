@@ -1,9 +1,8 @@
 import { chromium } from 'playwright'
-import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 
-const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(process.platform==='linux'?'/usr/bin/chromium':'C:/Program Files/Google/Chrome/Application/chrome.exe'),args:['--enable-unsafe-swiftshader']})
 try{
  const page=await browser.newPage({viewport:{width:800,height:480}})
  const errors=[]
@@ -26,7 +25,8 @@ try{
     return Math.sqrt(data.reduce((a,b)=>a+b*b,0)/data.length)
    }
  })
- await page.goto(process.argv[2]||pathToFileURL(resolve('Oversteer.html')).href,{timeout:90000})
+await page.route('http://localhost:5178/Oversteer.html',route=>route.fulfill({path:resolve('Oversteer.html'),contentType:'text/html'}))
+ await page.goto(process.argv[2]||'http://localhost:5178/Oversteer.html',{timeout:90000})
  await page.waitForFunction(()=>!!document.querySelector('#go')?.onclick)
  assert.equal(await page.locator('#engineAudio').count(),0)
  if(process.argv[2]){

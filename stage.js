@@ -1,3 +1,4 @@
+import {circuit,lap} from './course.mjs'
 import {serviceBay} from './service-bay.js'
 import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
@@ -42,14 +43,14 @@ export function setGraphics(name){
  scene.fog.density=.00314*Math.max(1,220/quality.range)
  resize()
 }
-scene.fog=new T.FogExp2(0xb2cde4,.00314)
+scene.fog=new T.FogExp2(circuit?0xffb58a:0xb2cde4,.00314)
 scene.background=new T.Color(0xc8dffd)
 new HDRLoader().load(url,t=>{
  t.mapping=T.EquirectangularReflectionMapping
- scene.background=scene.environment=t;scene.backgroundIntensity=.88;scene.environmentIntensity=.42
+ scene.background=scene.environment=t;scene.backgroundIntensity=circuit?.49:.88;scene.environmentIntensity=.42
 })
 scene.add(new T.HemisphereLight(0xd0e6ff,0x8796ae,.78))
-const sun=new T.DirectionalLight(0xffe4c7,2.3)
+const sun=new T.DirectionalLight(circuit?0xffb17a:0xffe4c7,2.3)
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
 Object.assign(sun.shadow.camera,{left:-37,right:37,bottom:-37,top:37,near:1,far:195})
 sun.shadow.camera.updateProjectionMatrix()
@@ -66,7 +67,7 @@ for(let i=0;i<2520;i++){
  line.push(line[i].clone().add(V(sin(a),-grade(i-29.5),-cos(a))))
 }
 export function point(s,x=0,h=0){
- s=clamp(s,-30,2488)
+ s=circuit?((s%lap)+lap)%lap:clamp(s,-30,2488)
  const i=Math.floor(s)+30,a=heading(s)
  return line[i].clone().lerp(line[i+1],s-Math.floor(s)).add(V(x*cos(a),h,x*sin(a)))
 }
@@ -83,7 +84,7 @@ function geom(p,uv,idx){
 const cube=new T.BoxGeometry(),obj=new T.Object3D(),rock=new T.DodecahedronGeometry(1,0)
 const chunks=new Map()
 function add(g,c,p,x,y,z,a=0,tilt=0){
- const key=Math.floor(p.z/35)
+ const key=Math.floor(p.z/35)+(circuit?':'+Math.floor(p.x/55):'')
  if(!chunks.has(key))chunks.set(key,new Map())
  const batch=chunks.get(key)
  if(!batch.has(g))batch.set(g,[])
@@ -112,17 +113,19 @@ const pine=spruce()
 const terrain=[]
 const road=powder(),ice=powder(true),bank=powder(false,true)
 const lakeY=point(1004).y-2.2
-function shore(s){return clamp(Math.min((s-735)/48,(1050-s)/57),0,1)}
+function shore(s){return circuit?0: clamp(Math.min((s-735)/48,(1050-s)/57),0,1)}
 function rise(s,x){
  const r=Math.abs(x)
  if(r<=5.4)return 0
+ if(circuit)s=(s%lap+lap)%lap
  const hill=.45+.18*sin(s*.45+x)+.076*cos(s*1.46)
  const height=r<7?hill*(r-5.4)/1.6:hill+(r-7)*(.16+.105*sin(s*.062+x*.09)+.065*cos(s*.113))
  if(x<0&&r>7)return T.MathUtils.lerp(height,lakeY-point(s).y-2,shore(s)*clamp((r-7)/10,0,1))
  return height
 }
-for(let start=-30;start<2440;){
- let end=Math.min(start+40,2440)
+const endRoad=circuit?lap:2440
+for(let start=circuit?0:-30;start<endRoad;){
+ let end=Math.min(start+40,endRoad)
  for(const split of [788,990])if(split>start)end=Math.min(split,end)
  for(let kind of [-1,0,1]){
  const p=[],uv=[],idx=[]
@@ -144,7 +147,7 @@ for(let start=-30;start<2440;){
  }
  start=end
 }
-for(let s=-28;s<2442;s+=2){
+for(let s=circuit?0:-28;s<(circuit?lap:2442);s+=2){
  for(let k of [-1,1]){
  const a=heading(s)
  if(s%12===0){
@@ -152,12 +155,12 @@ for(let s=-28;s<2442;s+=2){
  add(cube,0xff5210,point(s,k*5.94,1.18),.134,.23,.15,a)
  add(cube,0xeefbff,point(s,k*5.94,.97),.135,.088,.15,a)
  }
- if(k<0&&shore(s)>0||Math.abs(heading(s+9)-heading(s-9))>.72){
+ if(circuit||k<0&&shore(s)>0||Math.abs(heading(s+9)-heading(s-9))>.72){
  const p=point(s,k*6.24,.72),q=point(s+2,k*6.24,.72)
  add(cube,0x82939c,p.clone().lerp(q,.5),.17,.34,p.distanceTo(q)+.12,heading(s+1),-grade(s))
  if(s%4===0)add(cube,0x505964,p,.19,1.1,.19,a)
  }
- if(k<0&&shore(s)>.01)continue
+ if(circuit&&k===1||k<0&&shore(s)>.01)continue
  for(let j=0;j<2;j++){
  const x=k*(9+j*10+rand()*(j?20:9)),h=4+rand()*10
  if(rand()<.18)continue
@@ -177,12 +180,37 @@ for(let s=-28;s<2442;s+=2){
  }
  }
 }
-for(let s of [600,1200,1800,2400]){
+const rotors=[]
+if(circuit){
+ // Striped rumble strips and a line of wind turbines inside the circuit.
+ for(let s=0;s<lap;s+=2)for(const k of [-1,1]){
+  const p=point(s,k*5.08),q=point(s+2,k*5.08)
+  add(cube,s%4?0xff4610:0xffffff,p.clone().lerp(q,.5),.59,.065,p.distanceTo(q)+.03,heading(s+1),-grade(s))
+ }
+ const enamel=new T.MeshStandardMaterial({color:0xf2eee2})
+ for(let s=70;s<lap;s+=150){
+  const base=point(s,39,-2)
+  const mast=mesh(new T.CylinderGeometry(.6,1.35,34,12),enamel)
+  mast.position.copy(base);mast.position.y+=17
+  const rotor=new T.Group()
+  scene.add(rotor);rotor.position.copy(base);rotor.position.y+=34
+  rotor.rotation.y=-heading(s);rotor.translateZ(2)
+  rotor.rotation.z=s
+  rotors.push(rotor)
+  for(let j=0;j<3;j++){
+   const arm=new T.Group()
+   arm.rotation.z=j*Math.PI*2/3
+   const blade=new T.Mesh(new T.CylinderGeometry(.13,.89,15,4),enamel)
+   blade.position.y=7.5;blade.scale.z=.28;arm.add(blade);rotor.add(arm)
+  }
+ }
+}
+for(let s of circuit?[0]:[600,1200,1800,2400]){
  for(let k of [-1,1])add(cube,0xff4710,point(s,5.6*k,3),.5,6,.5)
  for(let j=-11;j<=11;j++)for(let r=0;r<2;r++)add(cube,(r+j)%2?0x102438:0xffffff,point(s,j*.5,5.4+r*.5),.51,.5,.55,heading(s))
 }
 // Paired orange chevrons before each takeoff.
-for(const jump of jumps)for(const k of [-1,1]){
+if(!circuit)for(const jump of jumps)for(const k of [-1,1]){
  for(const back of [5,9,13]){
   const s=jump-back
   add(cube,0xff6610,point(s,k*5.52,1.06),.13,1.8,.13,heading(s))
@@ -307,12 +335,13 @@ lake.onBeforeRender=function(...args){
  lakeUpdate.apply(this,args)
 }
 export function render(dt,d,car){
+ for(const rotor of rotors)rotor.rotation.z+=dt*.42
  elapsed+=dt;probeTime+=dt;shadowTime+=dt
  const pos=car.position
  cam.updateMatrixWorld()
  view.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  peaks.position.copy(pos)
- lake.visible=d.s>620&&d.s<1170&&cam.position.y>lakeY
+ lake.visible=!circuit&&d.s>620&&d.s<1170&&cam.position.y>lakeY
  shoreRocks.visible=lake.visible
  const lakePass=lake.visible&&view.intersectsObject(lake)
  shadowReach.setFromCenterAndSize(pos,extent)
@@ -365,6 +394,7 @@ let summer
 const stone=new T.MeshStandardMaterial({flatShading:true})
 for(const {group} of groups)for(const mesh of group.children)if(mesh.geometry===rock)mesh.material=stone
 export function setStageDry(dry){
+ if(circuit)return
  setSurfaceMode(dry)
  if(dry)summer??=summerGround()
  for(const tile of terrain){

@@ -1,16 +1,20 @@
+import {mkdirSync} from 'node:fs'
+mkdirSync('test-output',{recursive:true})
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
-const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(process.platform==='linux'?'/usr/bin/chromium':'C:/Program Files/Google/Chrome/Application/chrome.exe'),args:['--enable-unsafe-swiftshader']})
 try{
-const page=await browser.newPage({viewport:{width:960,height:560}})
+const page=await browser.newPage({deviceScaleFactor:.65,viewport:{width:960,height:560}})
+page.setDefaultTimeout(90000)
+await page.addInitScript(()=>localStorage.setItem('graphics-preset',JSON.stringify('Low')))
 const errors=[]
 page.on('pageerror',e=>{console.log('ERROR',e.message.slice(-800));errors.push(e.message)})
 page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log(m.text().slice(-600))})
-await page.goto(pathToFileURL(resolve('Oversteer.html')).href,{timeout:60000})
+await page.route('http://localhost:5178/Oversteer.html',route=>route.fulfill({path:resolve('Oversteer.html'),contentType:'text/html'}))
+await page.goto('http://localhost:5178/Oversteer.html',{timeout:60000})
 await page.waitForFunction(()=>!!document.querySelector('#go')?.onclick);await page.waitForTimeout(1600)
-await page.screenshot({path:'menu2.jpg'})
+await page.screenshot({path:'test-output/menu2.jpg'})
 await page.evaluate(()=>document.querySelector('#openGarage').click())
 await page.evaluate(()=>{
  document.querySelector('#choices button').click()
@@ -23,7 +27,7 @@ await page.evaluate(()=>{
  document.querySelector('#openGarage').click()
 })
 await page.waitForTimeout(750)
-await page.screenshot({path:'garage.jpg'})
+await page.screenshot({path:'test-output/garage.jpg'})
 await page.evaluate(()=>{document.querySelector('#done').click();document.querySelector('#go').click()})
 await page.evaluate(()=>{
  const names=[]
@@ -45,7 +49,7 @@ await page.keyboard.down('w')
 await page.waitForFunction(()=>document.querySelector('#place').textContent.startsWith('P'))
 await page.waitForTimeout(2150)
 assert.match(await page.innerText('#gaps'),/MIRA.*(m|EVEN)/)
-await page.screenshot({path:'race2.jpg'})
+await page.screenshot({path:'test-output/race2.jpg'})
 console.log(await page.locator('#hud').innerText())
 await page.keyboard.press('Escape')
 await page.locator('#title').waitFor({state:'visible'})
@@ -64,5 +68,5 @@ assert.deepEqual(errors,[])
 console.log('Grid, gaps, restart and solo passed')
 await page.setViewportSize({width:390,height:844})
 await page.evaluate(()=>{document.querySelector('#pause').click();document.querySelector('#openGarage').click()})
-await page.screenshot({path:'mobile.jpg'})
+await page.screenshot({path:'test-output/mobile.jpg'})
 }finally{await browser.close()}

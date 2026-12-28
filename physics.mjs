@@ -1,14 +1,15 @@
+import {circuit,ringHeading,ringGrade} from './course.mjs'
 import {begin,push,advance,sync,mass} from './chassis.mjs'
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
-export const heading=s=>.68*Math.sin(s/53)+.43*Math.sin(s/26+.6)-.32*Math.sin(s/18+.9)
-import {grade,roadDrop,takeoff} from './road-profile.mjs'
-export {grade}
+export const heading=circuit?ringHeading:s=>.68*Math.sin(s/53)+.43*Math.sin(s/26+.6)-.32*Math.sin(s/18+.9)
+import {grade as mountainGrade,roadDrop,takeoff} from './road-profile.mjs'
+export const grade=circuit?ringGrade:mountainGrade
 let dry=false
-export function setSurfaceMode(enabled){dry=!!enabled}
-export const surface=s=>dry?'asphalt':s>=788&&s<990?'ice':'snow'
+export function setSurfaceMode(enabled){dry=!circuit&&!!enabled}
+export const surface=s=>dry?'asphalt':!circuit&&s>=788&&s<990?'ice':'snow'
 export const step=1/120
 export function reset(){
- return {height:0,vertical:0,airborne:false,pitch:0,landing:0,jumpId:0,airTime:0,slope:grade(0),s:0,x:0,v:0,yaw:heading(0),travel:heading(0),steer:0,rate:0,load:0,roll:0,slide:0,gear:1,rpm:1050,shift:0,fire:0,throttle:0,grip:1,braking:false,impact:0,crashId:0,crashSide:0,crashStrength:0,contact:0,cooldown:0,approach:0,scrape:0,drift:0,pedal:0,wheels:[0,0,0,0],side:[0,0,0,0],held:0,lastKey:0}
+ return {boost:0,charges:0,height:0,vertical:0,airborne:false,pitch:0,landing:0,jumpId:0,airTime:0,slope:grade(0),s:0,x:0,v:0,yaw:heading(0),travel:heading(0),steer:0,rate:0,load:0,roll:0,slide:0,gear:1,rpm:1050,shift:0,fire:0,throttle:0,grip:1,braking:false,impact:0,crashId:0,crashSide:0,crashStrength:0,contact:0,cooldown:0,approach:0,scrape:0,drift:0,pedal:0,wheels:[0,0,0,0],side:[0,0,0,0],held:0,lastKey:0}
 }
 const ratios=[0,3.32,2.18,1.61,1.29,1.06,.88]
 export function drive(d,input,gas,brake,hb){
@@ -19,14 +20,14 @@ export function drive(d,input,gas,brake,hb){
  const slip=yaw-travel
  const catching=clamp((-input*slip-.035)/.12,0,1)
  const reversal=input*d.steer<0||input*d.rate<-.08
- d.held=input&&input===d.lastKey?d.held+step:0
+ d.held=input&&input*d.lastKey>0?d.held+step:0
  d.lastKey=input
  // A short tap should be a lane correction. Build lock with a held key;
  // unwind faster than turn-in and let the driver catch the rear promptly.
  d.steer=smooth(d.steer,input,!input?15:reversal?28:7.6+12*catching)
  d.pedal=smooth(d.pedal,brake?1:0,brake?10:16)
  d.grip=smooth(d.grip,(dry?1.18:ice?.81:1)*(1-.19*deep),8)
- d.slide=smooth(d.slide,hb?clamp((.49-Math.abs(slip))/.19,0,1):0,hb?32:11)
+ d.slide=smooth(d.slide,hb?clamp((.59-.15*clamp((16-v)/7,0,1)-Math.abs(slip))/.20,0,1):0,hb?32:10.6)
  d.cooldown=Math.max(0,d.cooldown-step)
  d.braking=brake||hb
  d.shift=Math.max(0,d.shift-step);d.fire=Math.max(0,d.fire-step)
@@ -54,14 +55,14 @@ export function drive(d,input,gas,brake,hb){
  // A handbrake tap frees the rear. A held throttle can lengthen a
  // committed slide, while lifting and countersteering restore rear grip.
  const sliding=clamp((Math.abs(slip)-.08)/.15,0,1)
- const carry=d.throttle*clamp((v-7)/10,0,1)*(1-.7*catching)
+ const carry=(.32+.68*Math.abs(d.steer))*d.throttle*clamp((v-7)/10,0,1)*(1-.7*catching)
  d.drift=smooth(d.drift,Math.max(d.slide,sliding*carry*clamp(d.drift*2.8,0,1)),d.slide>d.drift?13:7)
  const loose=d.drift*(1-d.slide)*carry
- const lock=(.137*d.slide+.051*loose+steerHelp)*response*clamp(v/6,0,1)
+ const lock=(.165*d.slide+.071*loose+steerHelp)*response*clamp(v/6,0,1)
  const rearSlip=Math.atan2(lat-d.rate*1.35,Math.max(3,fwd))
  // As the rear loses grip, unwind the front wheels. Ease the catch
  // during a handbrake pull so the driver can still initiate a slide.
- const catchBias=clamp(rearSlip,-.65,.65)*(.57-.41*d.slide-.125*loose)*clamp((Math.abs(rearSlip)-.075)*6,0,1)
+ const catchBias=clamp(rearSlip,-.65,.65)*(.57-.46*d.slide-.21*loose)*clamp((Math.abs(rearSlip)-.075)*6,0,1)
  const resistance=1.34+.00265*v*v+deep*v*.22
  // Reserve tire force for a sustained corner, but leave short corrections gentle.
  const loaded=Math.abs(response)*clamp((v-12)/12,0,1)
@@ -71,9 +72,11 @@ export function drive(d,input,gas,brake,hb){
   const front=i<2,z=front?1.35:-1.35,x=i%2?.938:-.938
   const along=fwd-d.rate*x,across=lat+z*d.rate
   const request=Math.atan2(turn*2.7,1-x*turn)+lead+lock+catchBias
-  const predicted=slip+d.rate*.16
-  const help=clamp((Math.abs(predicted)-.21)/.29,0,1)
-  const align=Math.atan2(across,Math.max(3.5,along))-.105*Math.sign(predicted)
+  // Delay stability assist on a deliberate slide. Predict near-term yaw
+  // before reaching the limit, retaining steering authority for the catch.
+  const predicted=slip+d.rate*(.16-.03*d.drift)
+  const help=clamp((Math.abs(predicted)-.21-.062*d.drift)/.29,0,1)
+  const align=Math.atan2(across,Math.max(3.5,along))-(.105+.05*catching*d.drift)*Math.sign(predicted)
   const angle=front?clamp(request+(align-request)*help,-.72,.72):0
   d.wheels[i]=angle
   const c=Math.cos(angle),sn=Math.sin(angle)
@@ -82,9 +85,13 @@ export function drive(d,input,gas,brake,hb){
   const grip=(front?16.2:17.5)*load*d.grip*(1+.24*loaded*(1-d.slide))
   // Keep some cornering force available when braking or accelerating.
   const brakeDemand=d.pedal*(front?16.8:11.4)+(front?0:11.7*d.slide)
-  const longitudinal=clamp(driveForce-brakeDemand,-grip*.90,grip*.81)
-  const lateralMax=Math.sqrt(Math.max(0,grip*grip-longitudinal*longitudinal))*(front?1:1-.60*d.slide-.21*loose)
-  const lateral=-lateralMax*Math.tanh(slipAngle*(front?11:13))
+  // Rear-biased drive during breakaway consumes the rear friction
+  // budget. When the driver lifts, the tires regain lateral authority.
+  const split=front?1-.64*loose:1+.64*loose
+  const longitudinal=clamp(driveForce*split-brakeDemand,-grip*.90,grip*.81)
+  const lateralMax=Math.sqrt(Math.max(0,grip*grip-longitudinal*longitudinal))*(front?1:1-.64*d.slide-.18*loose)
+  const falloff=front?0:.08*d.drift*clamp((Math.abs(slipAngle)-.13)/.28,0,1)
+  const lateral=-lateralMax*(1-falloff)*Math.tanh(slipAngle*(front?11:13))
   d.side[i]=smooth(d.side[i],lateral,clamp(v/.29,45,100))
   const side=clamp(d.side[i],-lateralMax,lateralMax)
   const fy=(side*c+longitudinal*sn)*.25
@@ -125,6 +132,10 @@ export function drive(d,input,gas,brake,hb){
   push(normal*Math.cos(relative),normal*Math.sin(relative))
  }
  if(!d.airborne)push(resistance*Math.sin(slip)*mass,(grade(s)*9.81-resistance*Math.cos(slip))*mass)
+ if(d.boost>0){
+  d.boost=Math.max(0,d.boost-step)
+  if(!d.airborne&&!brake&&!hb)push(0,12*mass*clamp((53-v)/9,0,1))
+ }
  advance(d,step)
  d.roll=smooth(d.roll,clamp(sumSide/14,-1,1),9)
  d.load=smooth(d.load,clamp((v-d.v)/(step*15),-.65,1),8)
@@ -151,7 +162,7 @@ export function drive(d,input,gas,brake,hb){
  // A flight tracks vertical motion in world space relative to the falling road.
  const speed=(s-d.s)/step
  d.landing*=Math.exp(-step*9)
- if(!d.airborne&&takeoff(d.s,s,speed)){
+ if(!circuit&&!d.airborne&&takeoff(d.s,s,speed)){
   d.airborne=true;d.vertical=-speed*grade(d.s-1);d.jumpId++;d.airTime=0
  }
  if(d.airborne){

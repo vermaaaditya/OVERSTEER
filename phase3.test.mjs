@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import board from './api/leaderboard.js'
 
-const js=readFileSync('phase3.js','utf8').replace("import css from './phase3.css?inline'",'const css='+JSON.stringify(readFileSync('phase3.css','utf8'))).replace('export function initPhase3','function initPhase3')
-const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+const js=readFileSync('phase3.js','utf8').replace(/^import .*course.mjs'/,readFileSync('course.mjs','utf8').replaceAll('export ','')).replace("import css from './phase3.css?inline'",'const css='+JSON.stringify(readFileSync('phase3.css','utf8'))).replace('export function initPhase3','function initPhase3')
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(process.platform==='linux'?'/usr/bin/chromium':'C:/Program Files/Google/Chrome/Application/chrome.exe')})
 try{
  const page=await browser.newPage({viewport:{width:390,height:600}})
  await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<body></body>'}))

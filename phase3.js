@@ -1,6 +1,7 @@
+import {circuit,title,bestKey} from './course.mjs'
 import css from './phase3.css?inline'
 
-const key='oversteer:frostpeak:career1'
+const key=circuit?'oversteer:ember:career1':'oversteer:frostpeak:career1'
 const today=()=>new Date().toISOString().slice(0,10)
 const times=t=>Math.floor(Math.round(t*1000)/60000)+':'+(Math.round(t*1000)%60000/1000).toFixed(3).padStart(6,'0')
 const challenges=[
@@ -17,23 +18,24 @@ const validTime=n=>Number.isFinite(n)&&n>0&&n<86400
 function read(name){try{return JSON.parse(localStorage.getItem(name))}catch{return null}}
 
 export function initPhase3(){
+ let title=circuit?'Ember Ring':'Frostpeak'
  const style=document.createElement('style')
  style.textContent=css
  document.head.append(style)
  const dialog=document.createElement('dialog')
  dialog.id='p3-dialog'
- dialog.setAttribute('aria-label','Frostpeak race centre')
- dialog.innerHTML=`<div class="titlebar"><strong>FROSTPEAK</strong><button aria-label="Close" data-action="close">×</button></div>
+ dialog.setAttribute('aria-label',title+' race centre')
+ dialog.innerHTML=`<div class="titlebar"><strong>${title}</strong><button aria-label="Close" data-action="close">×</button></div>
  <nav>${['daily','results','rankings','rewards'].map(id=>'<button data-tab="'+id+'">'+id+'</button>').join('')}</nav>
  <div class="contents"></div><div class="status" aria-live="polite"></div>`
  document.body.append(dialog)
  dialog.addEventListener('keydown',e=>e.stopPropagation())
  const $=sel=>dialog.querySelector(sel)
  const content=$('.contents'),status=$('.status')
- const previous=read('frost-jolt1')
+ const previous=read(bestKey)
  const profile=read(key)||{count:validTime(previous?.time)?1:0,clean:0,history:[],wins:[],last:null}
- let history=profile.history,route='snow-1',title='Frostpeak'
- function select(id){
+ let history=profile.history,route='snow-1'
+ function select(id){if(circuit)return
   route=id;title=(id.startsWith('dry')?'Pinecrest':'Frostpeak')+(id.endsWith('3')?' · 3 laps':'')
   $('.titlebar strong').textContent=title
   profile.boards??={}
@@ -56,7 +58,7 @@ export function initPhase3(){
   if(!validTime(time))return null
   const before=rewards.map(([type,id])=>unlocked(type,id))
   const goal=mission(attempt)
-  const dailyWon=time<=goal.par*(lapTimes.length||1)&&(goal.rule==='clean'?impacts===0:goal.rule==='drift'?drift>=3:true)
+  const dailyWon=time<=goal.par*(route.endsWith('3')?3:1)&&(goal.rule==='clean'?impacts===0:goal.rule==='drift'?drift>=3:true)
   if(dailyWon&&!profile.wins.includes(attempt))profile.wins.push(attempt)
   profile.count++
   if(!impacts)profile.clean++
@@ -100,7 +102,7 @@ export function initPhase3(){
     '<div class="actionbar"><button class="primary" data-action="share">Share result</button><button data-action="rank">View rankings</button></div>'
   }else{
    content.innerHTML='<div class="eyebrow">' +title+' / Top 10</div><div class="actionbar">'+
-    ['device','world'].map(id=>'<button data-board="'+id+'" aria-pressed="'+(board===id)+'">'+id+'</button>').join('')+
+    (circuit?['device']:['device','world']).map(id=>'<button data-board="'+id+'" aria-pressed="'+(board===id)+'">'+id+'</button>').join('')+
     '</div><div id="p3-ranks"></div>'
    if(board==='device')$('#p3-ranks').innerHTML=history.map((r,i)=>line('<div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+r.day,times(r.time))).join('')||'<p>Your first finish will appear here.</p>'
    else world()
@@ -135,7 +137,7 @@ export function initPhase3(){
   const run=profile.last
   if(!run){open('results');return}
   const msg='Oversteer • '+(run.title||'Frostpeak')+' in '+times(run.time)+' • '+run.drift.toFixed(1)+'s drifting • '+run.impacts+' impacts. Can you beat it?'
-  const url='https://oversteer-five.vercel.app/'
+  const url='https://oversteer-five.vercel.app/'+(circuit?'?track=ember':'')
   try{
    if(navigator.share){await navigator.share({title:'Oversteer',text:msg,url});return}
    await navigator.clipboard.writeText(msg+' '+url)

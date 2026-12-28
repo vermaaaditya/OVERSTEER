@@ -8,6 +8,7 @@ function prepare(){
  if(!window.AudioContext)return
  if(!ctx){
  ctx=new AudioContext()
+ loadEffects()
  const gain=(node,v=0)=>{const g=ctx.createGain();g.gain.value=v;node.connect(g);return g}
  const band=(type,f,q)=>{const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b}
  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.connect(ctx.destination)
@@ -170,4 +171,22 @@ function mixMotor(rpm,power){
   set(note.source.playbackRate,rpm/note.rpm,.021)
   set(note.gain.gain,blend*load,.035)
  }
+}
+import pickup from './sounds/confirmation_001.wav?inline'
+import nitro from './sounds/maximize_004.wav?inline'
+import tick from './sounds/tick_002.wav?inline'
+const samples={}
+function loadEffects(){
+ for(const [id,url] of Object.entries({pickup,nitro,tick})){
+  const bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))
+  ctx.decodeAudioData(bytes.buffer).then(buffer=>samples[id]=buffer).catch(()=>{})
+ }
+}
+export function effect(id){
+ if(!samples[id])return
+ const source=ctx.createBufferSource()
+ source.buffer=samples[id]
+ source.playbackRate.value=id==='nitro'?.68:1
+ source.connect(master)
+ source.start()
 }

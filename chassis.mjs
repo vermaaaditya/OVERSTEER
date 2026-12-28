@@ -59,7 +59,8 @@ export function advance(d,dt){
  const vel=body.GetLinearVelocity(),p=body.GetPosition(),q=body.GetRotation()
  d.dx=p.GetX()-ox;d.dz=oz-p.GetZ()
  d.rate=-body.GetAngularVelocity().GetY()
- d.yaw=-2*Math.atan2(q.GetY(),q.GetW())
+ const nearest=angle=>angle+2*Math.PI*Math.round((d.yaw-angle)/(2*Math.PI))
+ d.yaw=nearest(-2*Math.atan2(q.GetY(),q.GetW()))
  d.v=Math.hypot(vel.GetX(),vel.GetZ())
- d.travel=d.v>.04?Math.atan2(vel.GetX(),-vel.GetZ()):d.yaw
+ d.travel=d.v>.04?nearest(Math.atan2(vel.GetX(),-vel.GetZ())):d.yaw
 }

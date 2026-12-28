@@ -1,14 +1,17 @@
 {
   "name": "oversteer",
   "version": "1.0.0",
-  "description": "Oversteer — Frostpeak single player rally",
+  "description": "Oversteer — Frostpeak rally and Ember Ring circuit",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node standalone.mjs",
-    "test": "node transitions.test.mjs && node handling.test.mjs && node simulation.mjs && node bank.test.mjs && node stress.mjs && node rivals.test.mjs && node pacenotes.test.mjs && node jumps.test.mjs && node laps.test.mjs",
+    "test": "node transitions.test.mjs && node handling.test.mjs && node simulation.mjs && node bank.test.mjs && node stress.mjs && node rivals.test.mjs && node pacenotes.test.mjs && node jumps.test.mjs && node laps.test.mjs && node circuit.test.mjs",
     "verify": "node verify.mjs && node graphics.test.mjs && node audio-browser.test.mjs && node showroom.test.mjs && node phase3.test.mjs",
-    "models": "node model-parts.mjs"
+    "models": "node model-parts.mjs",
+    "test:duel": "node multiplayer.test.mjs",
+    "test:mobile": "node mobile.test.mjs",
+    "preview": "vite preview"
   },
   "keywords": [],
   "author": "",
@@ -16,9 +19,11 @@
   "type": "commonjs",
   "dependencies": {
     "jolt-physics": "^1.1.2",
+    "peerjs": "^1.5.5",
     "playwright": "^1.66.1",
     "three": "^0.188.0",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "sculta-3d": "^0.5.1"

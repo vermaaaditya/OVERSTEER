@@ -1,3 +1,4 @@
+import {expedition} from './expedition.js'
 import chassisShape from './models/r4-chassis.json'
 import canopyShape from './models/r4-canopy.json'
 import bonnetShape from './models/r4-bonnet.json'
@@ -238,6 +239,20 @@ box(black,0,.174,-2.035,2.046,.09,.375,0,kit)
 box(black,0,.177,2,2.035,.089,.32,0,kit)
 // The outer tire casts the wheel shadow. Internal spokes and hubs do not.
 for(const w of wheels)w.traverse(o=>{if(o.isMesh&&o.material!==rubber)o.castShadow=false})
+// Recessed hatch panel, rear glass wiper, roof vanes and tow eye.
+box(black,0,.784,2.143,.745,.12,.033)
+box(rear,0,.811,2.164,.712,.014,.015)
+box(silver,0,.765,2.165,.136,.023,.016)
+pipe(black,shell,[0,1.117,1.854],[.469,1.182,1.736],.016)
+for(let i=-3;i<=3;i++)box(black,i*.185,1.528,.767,.017,.043,.13,.15)
+for(const k of [-1,1]){
+ box(black,k*.95,.842,-1.36,.065,.04,.404)
+ box(amber,k*1.075,1.071,-.857,.09,.021,.012)
+ for(let i=0;i<3;i++)box(black,k*.936,.909,1.20+i*.097,.04,.078,.04,-.27)
+ pipe(silver,shell,[k*.753,.375,2.142],[k*.753,.375,2.167],.017)
+}
+part(new T.TorusGeometry(.052,.014,7,18),redMetal,shell,.415,.322,2.171)
+const suv=expedition({body,box,pipe,part,badge,paint,glass,black,silver,dark,front,rear,amber,white,flare:flareGeometry})
 const flash=new T.PointLight(0xff5510,2.8,2)
 flash.position.set(0,.38,2.62);car.add(flash);flash.intensity=0;exhaust.visible=false
 const pad=document.createElement('canvas');pad.width=pad.height=128
@@ -269,7 +284,7 @@ function bakeParts(assembly){
   assembly.remove(...parts);assembly.add(joined)
  }
 }
-for(const group of [shell,wing,kit,bonnet,engineBay,numbers,stripes,bonnetStripes,bonnetRally,rs,...wheels,...rimSets.flat()])bakeParts(group)
+for(const group of [suv,shell,wing,kit,bonnet,engineBay,numbers,stripes,bonnetStripes,bonnetRally,rs,...wheels,...rimSets.flat()])bakeParts(group)
 const ghostParts=shell.children.map(m=>{
  m.updateMatrix()
  const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()
@@ -281,7 +296,14 @@ ghost.visible=false;scene.add(ghost)
 let imported,custom
 export function configure(c){
  custom=c;paint.color.set(c.paint)
+ const atlas=!imported&&c.vehicle===2
+ suv.visible=atlas
+ shell.visible=!atlas&&!imported
  const design=c.livery??0
+ // Retain the door graphics and move the roof stripe above the taller roof.
+ numbers.position.y=stripes.position.y=atlas?.112:0
+ wing.position.y=atlas?.32:0
+ wing.position.z=atlas?.144:0
  numbers.visible=bonnetRally.visible=!imported&&design===0
  stripes.visible=bonnetStripes.visible=!imported&&design===1
  rs.visible=!imported&&c.vehicle===1
@@ -316,15 +338,19 @@ export async function importCar(file){
 let coat=0
 export function animateCar(d,dt){
  rear.emissiveIntensity=d.braking?6:1.3
- exhaust.visible=d.fire>0;flash.intensity=exhaust.visible?2.8:0
- body.rotation.z=d.roll*.062
+ exhaust.visible=d.fire>0||d.boost>0
+ flame.color.setRGB(...(d.boost>0?[.1,3,9]:[9,1.4,.12]))
+ exhaust.scale.z=d.boost>0?1.11:1
+ flash.color.setHex(d.boost>0?0x25cfff:0xff5510)
+ flash.intensity=exhaust.visible?2.8:0
+ body.rotation.z=d.roll*(suv.visible?.094:.077)
  body.rotation.x=-d.load*.055
  body.position.y=Math.sin(d.s*3)*.003+d.impact*.12
  coat=T.MathUtils.lerp(coat,Math.min(1,d.v*.038+d.slide),1-Math.exp(-dt*1.25))
  snowBands.forEach(m=>m.material.opacity=d.dry?0:coat)
  for(const [index,w] of wheels.entries()){
  w.rotation.order='YXZ'
- w.rotation.x-=d.v*dt/.373*(w.position.z>0?1-d.slide*.91:1)
+ w.rotation.x-=d.v*dt/.373*(w.position.z>0?1-d.slide*.91+.36*d.drift*d.throttle*(1-d.slide):1)
  w.rotation.y=-d.wheels[index]
  }
 }
@@ -348,6 +374,11 @@ export function rivalModels(colors){
   }))
  }
  const panels=[],trim=[],lights=[]
+ const atlasPanels=[],atlasTrim=[],atlasLights=[]
+ for(const m of suv.children)if(m.isMesh){
+  ;(m.material===paint?atlasPanels:m.material===rear?atlasLights:atlasTrim).push(m)
+ }
+ const atlasParts=[combine([...atlasPanels,...bonnet.children.filter(m=>m.isMesh&&m.material===paint)]),combine(atlasTrim,true),combine(atlasLights)]
  for(const group of [shell,bonnet,bonnetStripes,stripes,kit,wing]){
   for(const m of group.children)if(m.isMesh&&!m.material.transparent){
    ;(m.material===paint?panels:m.material===rear?lights:trim).push(m)
@@ -366,14 +397,14 @@ export function rivalModels(colors){
   scene.add(root);root.add(frame);root.visible=false
   const finish=standard(color,.34,.26),brakes=rear.clone()
   const parts=new T.MeshStandardMaterial({vertexColors:true})
-  part(painted,finish,frame)
-  part(details,parts,frame)
-  part(lamps,brakes,frame)
+  const hatch=[painted,details,lamps]
+  const panels=hatch.map((g,i)=>part(g,[finish,parts,brakes][i],frame))
   const hubs=tyres.map((g,i)=>{
    const {x,y,z}=wheels[i].position
    return part(g,parts,root,x,y,z)
   })
   return {root,update(b,dt,fade){
+   panels.forEach((m,i)=>m.geometry=(b.atlas?atlasParts:hatch)[i])
    for(const mat of [finish,parts,brakes]){
     if(mat.transparent!==(fade<1)){mat.transparent=fade<1;mat.needsUpdate=true}
     mat.opacity=fade
