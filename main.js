@@ -80,7 +80,7 @@ $('checkpoint').onclick=()=>{
 }
 const opponents=$('opponents')
 const track=$('track')
-track.value=circuit?'ember':'snow'
+track.value=circuit?'ember':new URLSearchParams(location.search).get('track')==='dry'?'dry':'snow'
 if(circuit){
  track.querySelector('[value="dry"]').hidden=true
  const format=$('format')
@@ -90,6 +90,7 @@ track.onchange=()=>{
  if(!circuit&&track.value!=='ember'){chooseEvent();track.blur();return}
  const url=new URL(location.href)
  if(track.value==='ember')url.searchParams.set('track','ember')
+ else if(track.value==='dry')url.searchParams.set('track','dry')
  else url.searchParams.delete('track')
  location.assign(url)
 }
@@ -97,7 +98,13 @@ $('roomTrack').textContent=title+' / '+(circuit?'2 LAPS':'SPRINT')
 $('title').textContent=title
 $('conditions').textContent=conditions
 const startText=()=>level===4?'MULTIPLAYER  ❯❯':circuit?'START CIRCUIT  ❯❯':'START STAGE  ❯❯'
+function celebration(text,win=false){
+ $('headline').textContent=text
+ $('venue').textContent=(circuit?'EMBER RING':courseName(dry).toUpperCase())+'   /   '+(circuit?'2 LAPS':laps===3?'3 LAPS':'SPRINT')
+ $('menu').classList.toggle('winner',win)
+}
 const duel=multiplayer((rival,x)=>start(false,rival,x),(mine,theirs)=>{
+ celebration(!theirs?'FINISH':mine===theirs?'DRAW':mine<theirs?'VICTORY':'P2',!!theirs&&mine<theirs)
  $('tag').textContent=!theirs?'RIVAL LEFT':mine===theirs?'DRAW':mine<theirs?'P1 / 2   ·   VICTORY':'P2 / 2   ·   FINISH'
  $('conditions').textContent=theirs?'RIVAL   '+fmt(theirs)+'   ·   GAP   '+Math.abs(mine-theirs).toFixed(3)+' S':'UNRANKED RACE'
 })
@@ -106,6 +113,32 @@ if(!Number.isInteger(level)||(!difficulties[level]&&level!==4))level=2
 opponents.value=String(level)
 $('go').textContent=startText()
 opponents.onchange=()=>{level=Number(opponents.value);$('go').textContent=startText();save('frostpeak-difficulty',level);opponents.blur()}
+// The accessible button groups and keyboard controls use one setup state.
+const formats=document.querySelectorAll('[data-format]')
+const rivals=document.querySelectorAll('[data-rival]')
+function reflectSetup(){
+ $('stageNo').textContent='0'+(track.selectedIndex+1)
+ $('rivalCaption').textContent=['SOLO  /  TIME TRIAL','2 BOTS  /  ROOKIE','2 BOTS  /  CLUB','2 BOTS  /  EXPERT','ONLINE  /  PRIVATE DUEL'][level]
+ for(const b of formats)b.setAttribute('aria-pressed',b.dataset.format===$('format').value)
+ for(const b of rivals){
+  b.setAttribute('aria-pressed',b.dataset.rival===opponents.value)
+  b.disabled=opponents.options[Number(b.dataset.rival)].disabled
+  if(b.disabled)b.title='Available in Frostpeak Sprint and Ember Ring'
+  else b.removeAttribute('title')
+ }
+}
+function pick(control,value){
+ control.value=value
+ control.dispatchEvent(new Event('change',{bubbles:true}))
+}
+$('nativeSetup').setAttribute('aria-hidden','true')
+for(const el of $('nativeSetup').querySelectorAll('select,a'))el.tabIndex=-1
+for(const control of [track,$('format'),opponents])control.addEventListener('change',reflectSetup)
+for(const b of formats)b.onclick=()=>pick($('format'),b.dataset.format)
+for(const b of rivals)b.onclick=()=>pick(opponents,b.dataset.rival)
+$('prevTrack').onclick=()=>pick(track,track.options[(track.selectedIndex+2)%3].value)
+$('nextTrack').onclick=()=>pick(track,track.options[(track.selectedIndex+1)%3].value)
+if(circuit)$('lengths').innerHTML='<small style="padding:6px 9px;color:white">2 LAPS</small>'
 const models=rivalModels(grid(2).map(b=>b.color))
 let bots=[],waiting=false
 function updateRivals(dt){
@@ -229,8 +262,10 @@ $('model').onchange=async e=>{
  try{await importCar(e.target.files[0]);$('status').textContent='Model loaded for this session.';$('hood').hidden=true}
  catch(err){$('status').textContent=err.message}
 }
-updateGarage();chooseEvent()
+updateGarage();chooseEvent();reflectSetup()
 function show(state){
+ $('menu').classList.toggle('resultsView',state==='finish')
+ $('podium').hidden=state!=='finish'
  mode=state;keys.clear();releaseTouch()
  $('ticker').hidden=state!=='menu'
  $('pause').textContent=duel.active?'EXIT':'❚❚'
@@ -249,6 +284,7 @@ function show(state){
  $('shade').hidden=state==='run'
  $('garage').hidden=state!=='garage'
  $('hud').hidden=state!=='run'
+ if(state==='finish')clearSpray()
  if(state!=='run'){mute();animateCar({...d,boost:0,fire:0},0)}
 }
 $('home').onclick=()=>{
@@ -364,6 +400,7 @@ function tick(){
  time=Math.round(time*1000)/1000
  driftSeconds=Math.round(driftSeconds*1000)/1000
  if(duel.active){
+  celebration('FINISH')
   show('finish')
   $('title').textContent=fmt(time)
   $('tag').textContent='FINISHED   /   WAITING FOR RIVAL'
@@ -376,6 +413,8 @@ function tick(){
  if(record){pb={time,trace};$('best').textContent=fmt(time);save(circuit?bestKey:ghostKey(dry,laps),pb)}
  const race=bots.length?{level:difficulties[level],rows:standings(bots,time,laps)}:null
  const result=career.finish({time,drift:driftSeconds,impacts:d.crashId,race,lapTimes:circuit?[event.splits[1],time-event.splits[1]]:event.lapTimes,splits:event.splits,longest:event.longest})
+ const rank=race?race.rows.findIndex(r=>r.name==='YOU')+1:0
+ celebration(rank===1?'VICTORY':rank?'P'+rank:record?'NEW BEST':'FINISH',rank===1||(!rank&&record))
  show('finish')
  $('conditions').textContent=result.unlocks.length?'UNLOCKED  ·  '+result.unlocks.join(' + '):(result.dailyWon?'DAILY WON   ·   ':'')+driftSeconds.toFixed(1)+' S DRIFT   ·   '+d.crashId+' IMPACTS'
  $('title').textContent=fmt(time);$('tag').textContent=(time<=95*laps?'GOLD':time<=120*laps?'SILVER':'BRONZE')+(record?'  /  NEW BEST':'  /  FINISH')
@@ -396,6 +435,17 @@ function camera(dt){
  const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches
  const reveal=moving&&!shop&&mode==='menu'?Math.exp(-introTime*1.6):0
  const a=shop?angle*Math.PI/180:mode==='menu'?menuAngle+(moving&&autoOrbit?.23*Math.sin(introTime*.23):0)+.58*reveal:-.73
+ if(mode==='finish'){
+  const t=moving?1-Math.exp(-introTime*.83):1
+  const a=-heading(0)-.76-1.62*(1-t)-.13*Math.sin(moving?introTime*.46:0)
+  const center=car.position.clone(),offset=V(Math.sin(a),0,Math.cos(a))
+  cam.position.copy(center).addScaledVector(offset,9.7-1.15*t)
+  cam.position.y+=1.32+2.55*(1-t)
+  const target=portrait?V(0,3.2,0):V(-offset.z*2.18,.91,offset.x*2.18)
+  cam.lookAt(center.add(target))
+  cam.fov=portrait?Math.max(57,2*Math.atan(.38/cam.aspect)*180/Math.PI):Math.max(38,70/cam.aspect)
+  cam.updateProjectionMatrix();return
+ }
  const radius=shop?8.75:8.35+3*reveal
  const offset=V(Math.sin(a),0,Math.cos(a))
  const h=shop?height:1.7+2.5*reveal+.22*Math.sin(a*3)
@@ -474,7 +524,7 @@ function frame(now){
  }
  }
  if(mode==='garage'){car.position.set(0,.012,0);car.rotation.set(0,0,0)}
- else if(mode==='menu'){
+ else if(mode==='menu'||mode==='finish'){
  const at=0
  car.position.copy(point(at,0,.012));car.rotation.set(-grade(at),-heading(at),0,'YXZ')
  }else{
@@ -487,7 +537,7 @@ function frame(now){
  if(mode==='garage')showRoom(car)
  else{
   if(mode==='run')spray(dt,d)
-  render(dt,mode==='menu'?{s:0,v:0,slide:0,yaw:0,travel:0}:d,car)
+  render(dt,(mode==='menu'||mode==='finish')?{s:0,v:0,slide:0,yaw:0,travel:0}:d,car)
  }
  requestAnimationFrame(frame)
 }

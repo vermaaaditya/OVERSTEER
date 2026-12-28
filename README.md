@@ -3,6 +3,8 @@ Open Oversteer.html directly in a WebGL 2 desktop browser or run npm run dev fro
 
 ## New in this build
 
+- Use the stage arrows, Sprint or 3 Laps switch, and rival buttons to set up a race. After the finish, the camera circles your car and shows your placement or solo result. Use Run Details for splits, Rematch to race again, or Stage Menu to change event.
+- Run node finish.test.mjs for a Chrome check of the finish screen. This test simulates the final checkpoint and verifies a win, second place, a personal best and returning to the race.
 - Choose Frostpeak for snow and lake ice or Pinecrest for dry asphalt on the same mountain road. Both offer a 2.40 km sprint and three 2.40 km downhill runs. At each lap boundary the car returns to the start carrying speed and steering. These events have separate records, ghosts and rankings.
 - Orange markers highlight five jumps. Carry speed over the crest and check airtime in the HUD. Tap the checkpoint counter or press Q to recover at the last of four timing gates. The clock keeps running. Recovery is disabled in duels.
 - Ember Ring is a continuous two-lap circuit around a wind farm. Each lap is 1.20 km. The circuit has separate daily progress, local records and ghosts. Private duels are available on Frostpeak Sprint and Ember Ring.

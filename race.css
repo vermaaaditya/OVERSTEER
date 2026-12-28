@@ -91,3 +91,72 @@ body>canvas{position:fixed;width:100vw!important;height:100dvh!important}
  #menu #shots{bottom:24px}
  #menu #home{bottom:24px}
 }
+
+#nativeSetup{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%);pointer-events:none}
+#menu #field,#stageNav,.choices{display:flex;align-items:center}
+#menu #field{justify-content:space-between;gap:6px}
+#stageNav{gap:10px}
+#stageNav small,#rivalCaption{color:#bad1e3;font:700 11px monospace;letter-spacing:.1em;white-space:nowrap}
+#stageNav b{font:700 14px monospace;color:#ff975e}
+#menu #field button,#menu #raceTypes button{transform:none;border-radius:6px;font:800 12px Arial;letter-spacing:.015em;color:#d3e3ef;background:transparent;padding:9px 10px;transition:background .14s}
+#menu #stageNav button{font:22px/1 Arial;padding:4px 10px;background:#ffffff12;border:1px solid #ffffff35}
+.choices{padding:3px;gap:3px;background:#061527ae;border:1px solid #ffffff25;border-radius:9px}
+#menu .choices button{flex:1;white-space:nowrap}
+#menu #field .choices button[aria-pressed=true],#menu #raceTypes button[aria-pressed=true]{background:#f4f8fc;color:#10273a;box-shadow:0 1px 6px #0003}
+#menu #field button:hover,#menu #raceTypes button:hover{background:#ffffff24}
+#raceChoices{margin-top:14px}
+#rivalCaption{display:block;margin-bottom:6px}
+#menu #raceTypes button{text-transform:uppercase}
+#menu #raceTypes button:disabled{opacity:.4;cursor:default}
+#menu main:has(#field[hidden]) #raceChoices{display:none}
+#menu main:has(#field:not([hidden])) section{margin:14px 0}
+@media(max-width:960px),(max-height:660px){
+ #menu #field button,#menu #raceTypes button{padding:7px 5px;font-size:11px}
+ #menu #stageNav button{font:20px/1 Arial;padding:4px 8px}
+ #stageNav{gap:6px}#raceChoices{margin-top:9px}
+ #menu main:has(#field:not([hidden])) section{margin:10px 0}
+}
+@media(max-width:420px),(max-height:475px){
+ #menu #field button,#menu #raceTypes button{padding:7px 3px;font-size:10px}
+ #menu #stageNav button{padding:3px 7px;font-size:18px}
+ #stageNav small,#rivalCaption{font-size:9px;letter-spacing:.04em}
+ #stageNav{gap:4px}
+}
+@media(max-height:475px){#raceChoices{margin-top:4px}#rivalCaption{display:none}#menu main:has(#field:not([hidden])) section{margin:6px 0}}
+
+#menu.resultsView{--prize:#ff8252;background:linear-gradient(90deg,#041327e6,transparent 74%);border-block:4vh solid #050b14}
+#menu.resultsView.winner{--prize:#ffce60}
+#menu.resultsView main{border:none;background:none;box-shadow:none;backdrop-filter:none;overflow:visible;left:6%;padding:0;width:47%;top:50%;transform:translateY(-50%);animation:finishIn .6s .3s both}
+#menu.resultsView header{top:3%}
+#menu.resultsView footer,#menu.resultsView #gfx,#menu.resultsView section{display:none}
+#menu.resultsView #home{bottom:4%}
+#venue{font:700 12px monospace;letter-spacing:.2em;border-left:5px solid var(--prize);padding-left:11px}
+#headline{color:var(--prize);font:1000 italic 8.2vw/.97 Arial;letter-spacing:-.08em;white-space:nowrap;margin:12px 0 18px;animation:finishIn .55s .45s both}
+#menu.resultsView #tag{color:#fff;font-size:13px;letter-spacing:.14em}
+#menu.resultsView #title{font-size:clamp(28px,4.5vw,72px);margin:6px 0}
+#menu.resultsView #conditions{display:block;margin-bottom:18px;line-height:1.6}
+#menu.resultsView .actions,#menu.resultsView #after{animation:finishIn .4s .85s both}
+#menu.resultsView #after{display:flex;gap:10px}
+#menu.resultsView #after button{border-radius:7px}
+#menu.resultsView:before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff44 46%,transparent 55%);animation:sweepFinish 1s both}
+@keyframes sweepFinish{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes finishIn{from{opacity:0;translate:-4vw 0}to{opacity:1;translate:0 0}}
+@media(max-width:680px) and (orientation:portrait){
+ #menu.resultsView main{top:11%;width:90%;transform:none}
+ #headline{font-size:16vw;margin:8px 0}
+ #menu.resultsView #after{margin-top:7px}
+ #menu.resultsView #conditions{margin-bottom:9px}
+ #menu.resultsView{background:linear-gradient(#041327cd,transparent)}
+}
+@media(max-height:520px){
+ #menu.resultsView header{display:none}
+ #headline{font-size:15vh;margin:4px 0}
+ #menu.resultsView #conditions{margin-bottom:6px}
+ #menu.resultsView #after{margin-top:6px}
+}
+@media(prefers-reduced-motion:reduce){
+ #menu.resultsView:before,#menu.resultsView main,#menu.resultsView #headline,#menu.resultsView .actions,#menu.resultsView #after{animation:none}
+}
+
+#menu.resultsView .actions{width:max-content;max-width:100%}
+#menu.resultsView .actions button{flex:none}
