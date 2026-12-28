@@ -160,3 +160,10 @@ body>canvas{position:fixed;width:100vw!important;height:100dvh!important}
 
 #menu.resultsView .actions{width:max-content;max-width:100%}
 #menu.resultsView .actions button{flex:none}
+
+.freeDrive #raceChoices,.freeDrive #menu main section span:not(:first-child),.freeDrive #nitro{display:none!important}
+
+.freeDrive #activity{display:none!important}
+#menu #field #lengths:has([data-format="3"]) button{min-width:clamp(30px,6vw,46px);padding-inline:4px}
+#lengths small{padding:0 4px;font:700 10px monospace;color:#bad1e3}
+@media(max-width:390px){#lengths small{display:none}}

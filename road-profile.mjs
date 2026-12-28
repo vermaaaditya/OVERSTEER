@@ -1,8 +1,9 @@
+import {routeSeed,route} from './course.mjs'
 // Distances in metres along the same centreline for both surfaces.
 export const jumps=[382,724,1126,1765,2102]
 const ramps=[.093,.1,.118,.097,.09]
 const bumps=[106,123,307,512,649,811,965,983,1040,1292,1371,1500,1515,1660,1903,2058,2225,2340]
-const baseGrade=s=>.071+.025*Math.sin(s/63)+.017*Math.cos(s/24)
+const baseGrade=routeSeed?route.descent:s=>.071+.025*Math.sin(s/63)+.017*Math.cos(s/24)
 
 // Build a compact height profile once. A ramp eases into a straight incline,
 // arcs across the lip and blends back onto the original surface without a step.
@@ -40,4 +41,16 @@ export function takeoff(s,end,velocity){
   if(s<jumps[i]&&jumps[i]<=end)return velocity*velocity*.4*ramps[i]>9.81
  }
  return false
+}
+
+// Ease steering demand over each takeoff and its landing area. Warping
+// the sample distance instead of the angle keeps curvature continuous.
+export function sprintHeading(s){
+ let u=s
+ for(const lip of jumps){
+  if(s<lip-20)break
+  const f=Math.min(1,(s-lip+20)/60)
+  u-=35*f*f*(3-2*f)
+ }
+ return route.mountain(u)
 }

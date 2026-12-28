@@ -1,6 +1,6 @@
 import {motionEffects} from './motion.js'
-import {distance,newEvent,advanceEvent,recover,courseName,ghostKey,eventKey} from './race.mjs'
-import {circuit,title,conditions,bestKey,lap} from './course.mjs'
+import {distance,newEvent,advanceEvent,recover,courseName,eventKey} from './race.mjs'
+import {circuit,title,conditions,bestKey,lap,lapCount,totalLength,routeSeed,endless,dryTrack} from './course.mjs'
 import {activate,collect} from './boost.mjs'
 import {pickups} from './pickups.js'
 import {multiplayer} from './multiplayer.js'
@@ -42,65 +42,71 @@ function updateMeter(now){
  $('ms').textContent=(elapsed/frames).toFixed(1)+' ms'
  frames=0;windowStart=now
 }
-let pb=read(bestKey,null)
+let pb=endless?null:read(bestKey,null)
 const fmt=t=>Math.floor(Math.round(t*1000)/60000)+':'+(Math.round(t*1000)%60000/1000).toFixed(3).padStart(6,'0')
 if(pb)$('best').textContent=fmt(pb.time)
 let mode='menu',d=reset(),time=0,trace=[],split='',until=0,acc=0,prior,view=0,snap=true
 const career=initPhase3()
-let dry=false,laps=1,event=newEvent(1)
+const dry=dryTrack,laps=lapCount
+const opponents=$('opponents'),track=$('track'),format=$('format')
+const duelCourse=new URLSearchParams(location.search).get('duel')==='1'
+const selected=circuit?'ember':dry?'dry':'snow'
+let event=newEvent(laps)
+const target=95*(circuit?laps/2:1)
 function chooseEvent(){
- if(circuit){
-  $('title').textContent=title
-  $('conditions').textContent=conditions
-  $('gold').textContent=fmt(95)
-  return
- }
- dry=track.value==='dry';laps=$('format').value==='laps'?3:1
- const duelOption=opponents.querySelector('[value="4"]')
- duelOption.disabled=dry||laps!==1
- if(duelOption.disabled&&level===4){
-  opponents.value='2'
-  opponents.onchange()
- }
- setStageDry(dry)
- d.dry=dry
- $('title').textContent=courseName(dry).toUpperCase()
- $('conditions').textContent=(laps===3?'7.20 KM · 3 LAPS':'2.40 KM · SPRINT')+(dry?' · ASPHALT':' · PACKED SNOW')
- $('gold').textContent=fmt(95*laps)
- pb=read(ghostKey(dry,laps),null)
+ setStageDry(dry);d.dry=dry
+ $('title').textContent=title
+ $('conditions').textContent=endless?'ENDLESS  ·  FREE DRIVE  ·  '+(dry?'ASPHALT':'SNOW'):conditions
+ $('gold').textContent=fmt(target)
  $('best').textContent=pb?fmt(pb.time):'–:––.–––'
  career.select(eventKey(dry,laps))
  $('dailyline').textContent=career.dailySummary()
 }
-$('format').onchange=()=>{chooseEvent();$('format').blur()}
+function loadStage(next,kind,online=false,retain=false){
+ const url=new URL(location.href)
+ url.search=''
+ url.searchParams.set('track',next)
+ if(kind==='endless')url.searchParams.set('mode','endless')
+ if(next==='ember')url.searchParams.set('laps',online?2:kind)
+ if(online)url.searchParams.set('duel','1')
+ else if(retain)url.searchParams.set('seed',routeSeed)
+ location.replace(url.href)
+}
+track.value=selected
+track.onchange=()=>loadStage(track.value,track.value==='ember'?2:endless?'endless':'sprint')
+const formatsForTrack=circuit?[['2','2'],['3','3'],['5','5']]:[['sprint','SPRINT'],['endless','ENDLESS']]
+format.replaceChildren()
+$('lengths').replaceChildren()
+if(circuit){
+ const label=document.createElement('small')
+ label.textContent='LAPS'
+ $('lengths').appendChild(label)
+}
+for(const [value,label] of formatsForTrack){
+ format.add(new Option(label,value))
+ const b=document.createElement('button')
+ b.dataset.format=value;b.textContent=label
+ b.setAttribute('aria-label',circuit?value+' laps':label)
+ $('lengths').appendChild(b)
+}
+format.value=circuit?String(laps):endless?'endless':'sprint'
+format.onchange=()=>loadStage(selected,format.value,false,circuit&&!duelCourse)
 $('checkpoint').onclick=()=>{
  if(mode!=='run'||waiting||duel.active)return
  d=recover(event,d);d.slope=grade(d.s);snap=true;clearSpray();resetSnow();crashPulse=0
  split='RECOVERED';until=time+1.3;$('checkpoint').blur()
 }
-const opponents=$('opponents')
-const track=$('track')
-track.value=circuit?'ember':new URLSearchParams(location.search).get('track')==='dry'?'dry':'snow'
-if(circuit){
- track.querySelector('[value="dry"]').hidden=true
- const format=$('format')
- ;(format.closest('label')||format).hidden=true
-}
-track.onchange=()=>{
- if(!circuit&&track.value!=='ember'){chooseEvent();track.blur();return}
- const url=new URL(location.href)
- if(track.value==='ember')url.searchParams.set('track','ember')
- else if(track.value==='dry')url.searchParams.set('track','dry')
- else url.searchParams.delete('track')
- location.assign(url)
-}
+document.body.classList.toggle('freeDrive',endless)
+$('nitro').hidden=endless
+$('bar').hidden=endless
+opponents.querySelector('[value="4"]').disabled=endless||dry||circuit&&laps!==2
 $('roomTrack').textContent=title+' / '+(circuit?'2 LAPS':'SPRINT')
 $('title').textContent=title
 $('conditions').textContent=conditions
-const startText=()=>level===4?'MULTIPLAYER  ❯❯':circuit?'START CIRCUIT  ❯❯':'START STAGE  ❯❯'
+const startText=()=>endless?'DRIVE  ❯❯':level===4?'MULTIPLAYER  ❯❯':circuit?'START CIRCUIT  ❯❯':'START STAGE  ❯❯'
 function celebration(text,win=false){
  $('headline').textContent=text
- $('venue').textContent=(circuit?'EMBER RING':courseName(dry).toUpperCase())+'   /   '+(circuit?'2 LAPS':laps===3?'3 LAPS':'SPRINT')
+ $('venue').textContent=(circuit?'EMBER RING':courseName(dry).toUpperCase())+'   /   '+(circuit?laps+' LAPS':'SPRINT')
  $('menu').classList.toggle('winner',win)
 }
 const duel=multiplayer((rival,x)=>start(false,rival,x),(mine,theirs)=>{
@@ -110,9 +116,10 @@ const duel=multiplayer((rival,x)=>start(false,rival,x),(mine,theirs)=>{
 })
 let level=read('frostpeak-difficulty',2)
 if(!Number.isInteger(level)||(!difficulties[level]&&level!==4))level=2
+level=endless?0:duelCourse?4:level===4?2:level
 opponents.value=String(level)
 $('go').textContent=startText()
-opponents.onchange=()=>{level=Number(opponents.value);$('go').textContent=startText();save('frostpeak-difficulty',level);opponents.blur()}
+opponents.onchange=()=>{level=Number(opponents.value);if((level===4)!==duelCourse){if(level!==4)save('frostpeak-difficulty',level);loadStage(selected,format.value,level===4);return}$('go').textContent=startText();save('frostpeak-difficulty',level);opponents.blur()}
 // The accessible button groups and keyboard controls use one setup state.
 const formats=document.querySelectorAll('[data-format]')
 const rivals=document.querySelectorAll('[data-rival]')
@@ -134,20 +141,20 @@ function pick(control,value){
 $('nativeSetup').setAttribute('aria-hidden','true')
 for(const el of $('nativeSetup').querySelectorAll('select,a'))el.tabIndex=-1
 for(const control of [track,$('format'),opponents])control.addEventListener('change',reflectSetup)
-for(const b of formats)b.onclick=()=>pick($('format'),b.dataset.format)
+for(const b of formats)b.onclick=()=>{if(b.dataset.format!==format.value)pick(format,b.dataset.format)}
 for(const b of rivals)b.onclick=()=>pick(opponents,b.dataset.rival)
 $('prevTrack').onclick=()=>pick(track,track.options[(track.selectedIndex+2)%3].value)
 $('nextTrack').onclick=()=>pick(track,track.options[(track.selectedIndex+1)%3].value)
-if(circuit)$('lengths').innerHTML='<small style="padding:6px 9px;color:white">2 LAPS</small>'
+
 const models=rivalModels(grid(2).map(b=>b.color))
 let bots=[],waiting=false
 function updateRivals(dt){
  for(const [i,model] of models.entries()){
   const b=bots[i],car=model.root
   car.visible=false
-  if(!b||(b.lap||0)!==(d.lap||0)||(duel.active&&duel.left)||mode!=='run'||b.finish)continue
+  if(!b||(duel.active&&duel.left)||mode!=='run'||b.finish)continue
   const gap=distance(b)-distance(d),dx=Math.abs(b.x-d.x)
-  if(gap>140||gap< -22)continue
+  if(!circuit&&(gap>140||gap< -22))continue
   // Ghost through contact and keep a trailing car out of the chase camera.
   const clearance=Math.max(dx/2.05,Math.abs(gap)/4.4)
   const chase=view<2&&gap<0&&gap> -10
@@ -274,7 +281,7 @@ function show(state){
  $('tag').hidden=state==='menu'
  $('home').hidden=!['paused','finish'].includes(state)
  if(state!=='run')ghost.visible=false
- $('activity').hidden=state==='finish'
+ $('activity').hidden=endless||state==='finish'
  introTime=0;drag=null
  if(state==='menu')chooseEvent()
  $('dailyline').textContent=career.dailySummary()
@@ -297,14 +304,14 @@ $('home').onclick=()=>{
 }
 function start(retry=false,rival=null,x=0){
  if(mode==='garage')return
- if(level===4&&!circuit&&(dry||laps!==1))return
+ if(level===4&&!duelCourse)return
  if(level===4&&!rival){
   if(mode==='run')return
   duel.open();return
  }
  soundStart()
  if(mode!=='paused'||retry){
- d=reset();time=until=acc=0;trace=[];resetSnow();clearSpray();career.start();event=newEvent(laps);$('bar').max=2400*laps
+ d=reset();time=until=acc=0;trace=[];resetSnow();clearSpray();career.start();event=newEvent(laps);$('bar').max=endless?1:totalLength
  mapSize(false);bots=rival?[rival]:grid(level);waiting=bots.length>0
  d.x=x
  $('launch').textContent='ACCELERATE TO START'
@@ -378,7 +385,7 @@ function tick(){
   if(key==='KeyD'||key==='ArrowRight')input=1
   if(key==='KeyA'||key==='ArrowLeft')input=-1
  }
- 
+
  const old=d.s
  drive(d,input,gas,brake,hb)
  if(collect(d,old))effect('pickup')
@@ -388,13 +395,12 @@ function tick(){
  time=duel.active?duel.elapsed:time+step
  if(bots.length&&!duel.active)advanceGrid(bots,d,time,laps)
  const mark=advanceEvent(event,d,time,step)
- if(!duel.active&&trace.length<=time*20)trace.push([+d.s.toFixed(2),+d.x.toFixed(2),+d.yaw.toFixed(3),d.lap||0,+d.height.toFixed(2)])
+ if(!endless&&!duel.active&&trace.length<24000&&trace.length<=time*20)trace.push([+d.s.toFixed(2),+d.x.toFixed(2),+d.yaw.toFixed(3),d.lap||0,+d.height.toFixed(2)])
  if(mark==='checkpoint'||mark==='lap'){
-  split=mark==='lap'?'LAP '+d.lap+' · '+fmt(event.lapTimes.at(-1)):'CP '+event.passed%4+' · '+fmt(time)
-  if(circuit&&event.passed===2)split='LAP 1 · '+fmt(time)
+  split=mark==='lap'?'LAP '+event.lapTimes.length+' · '+fmt(event.lapTimes.at(-1)):'CP '+event.passed+' · '+fmt(time)
   effect('tick')
   until=time+1.7
-  if(mark==='lap'){d.slope=grade(d.s);snap=true;resetSnow();clearSpray()}
+
  }
  if(mark==='finish'){
  time=Math.round(time*1000)/1000
@@ -410,14 +416,19 @@ function tick(){
   return
  }
  const record=!pb||time<pb.time
- if(record){pb={time,trace};$('best').textContent=fmt(time);save(circuit?bestKey:ghostKey(dry,laps),pb)}
+ if(record){pb={time,trace};$('best').textContent=fmt(time);if(routeSeed){
+  const recent=read('ghost-history',[]).filter(k=>k!==bestKey)
+  if(recent.length>=5){try{localStorage.removeItem(recent.shift())}catch{}}
+  save('ghost-history',[...recent,bestKey])
+ }
+ save(bestKey,pb)}
  const race=bots.length?{level:difficulties[level],rows:standings(bots,time,laps)}:null
- const result=career.finish({time,drift:driftSeconds,impacts:d.crashId,race,lapTimes:circuit?[event.splits[1],time-event.splits[1]]:event.lapTimes,splits:event.splits,longest:event.longest})
+ const result=career.finish({time,drift:driftSeconds,impacts:d.crashId,race,lapTimes:event.lapTimes,splits:event.splits,longest:event.longest})
  const rank=race?race.rows.findIndex(r=>r.name==='YOU')+1:0
  celebration(rank===1?'VICTORY':rank?'P'+rank:record?'NEW BEST':'FINISH',rank===1||(!rank&&record))
  show('finish')
  $('conditions').textContent=result.unlocks.length?'UNLOCKED  ·  '+result.unlocks.join(' + '):(result.dailyWon?'DAILY WON   ·   ':'')+driftSeconds.toFixed(1)+' S DRIFT   ·   '+d.crashId+' IMPACTS'
- $('title').textContent=fmt(time);$('tag').textContent=(time<=95*laps?'GOLD':time<=120*laps?'SILVER':'BRONZE')+(record?'  /  NEW BEST':'  /  FINISH')
+ $('title').textContent=fmt(time);$('tag').textContent=(time<=target?'GOLD':time<=target*120/95?'SILVER':'BRONZE')+(record?'  /  NEW BEST':'  /  FINISH')
  if(race)$('tag').textContent='P'+(race.rows.findIndex(r=>r.name==='YOU')+1)+' / 3   ·   '+$('tag').textContent
  $('go').textContent=race?'REMATCH  ❯❯':'RACE GHOST  ❯❯'
  }
@@ -503,12 +514,13 @@ function frame(now){
  while(acc>=step&&mode==='run'){tick();acc-=step}
  d.dry=dry;const {s,v,rpm,gear}=d
  $('timer').textContent=fmt(time);$('bar').value=distance(d)
- $('checkpoint').textContent='CP '+event.passed%4+'/4'+(laps>1?' · LAP '+((d.lap||0)+1)+'/3':'')
+ $('checkpoint').textContent=endless?'CP '+event.passed:'CP '+event.passed+'/'+(totalLength/600)
  $('airtime').textContent=event.air>.1&&time<event.airUntil?'AIR '+event.air.toFixed(2)+' S':''
  navigate(d,bots,time<until?split:'',now)
  if(now>=nextHud){
  nextHud=now+50;raceHud()
- if(circuit)$('lap').textContent='LAP '+(s<lap?1:2)+' / 2'
+ if(circuit)$('lap').textContent='LAP '+Math.min(laps,1+Math.floor(s/lap))+' / '+laps
+ if(endless){$('lap').textContent='FREE DRIVE';$('timer').textContent=(s/1000).toFixed(2)+' KM'}
  $('nitro').classList.toggle('charged',!!(d.charges||d.boost))
  $('nitro').textContent=d.boost?'BOOST '+d.boost.toFixed(1):'BOOST '+(matchMedia('(pointer:coarse)').matches?'':'[B] ')+d.charges+'/2'
  $('drift').textContent=crashPulse>.16?'IMPACT':inSlide?'DRIFT   '+driftSeconds.toFixed(1)+' s':d.scrape>.4?'SNOWBANK':''

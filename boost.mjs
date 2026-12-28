@@ -1,6 +1,6 @@
-import {circuit,lap} from './course.mjs'
+import {circuit,lap,lapCount,endless} from './course.mjs'
 const row=[[42,0],[234,-2],[455,2],[676,0],[857,-2],[1060,2]]
-export const bottles=circuit?[...row,...row.map(([s,x])=>[s+lap,x])]:
+export const bottles=endless?[]:circuit?Array.from({length:lapCount},(_,i)=>row.map(([s,x])=>[s+i*lap,x])).flat():
  [...row,[1280,-1],[1485,2],[1660,0],[1890,-2],[2100,1],[2290,0]]
 
 export function activate(d){

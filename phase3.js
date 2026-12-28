@@ -1,4 +1,4 @@
-import {circuit,title,bestKey} from './course.mjs'
+import {circuit,routeSeed,lapCount,dryTrack,bestKey} from './course.mjs'
 import css from './phase3.css?inline'
 
 const key=circuit?'oversteer:ember:career1':'oversteer:frostpeak:career1'
@@ -18,6 +18,8 @@ const validTime=n=>Number.isFinite(n)&&n>0&&n<86400
 function read(name){try{return JSON.parse(localStorage.getItem(name))}catch{return null}}
 
 export function initPhase3(){
+ const factor=circuit?lapCount/2:1
+ const daily=day=>{const goal=mission(day);goal.par*=factor;goal.description=rules[goal.rule]+' · '+times(goal.par);return goal}
  let title=circuit?'Ember Ring':'Frostpeak'
  const style=document.createElement('style')
  style.textContent=css
@@ -35,14 +37,19 @@ export function initPhase3(){
  const previous=read(bestKey)
  const profile=read(key)||{count:validTime(previous?.time)?1:0,clean:0,history:[],wins:[],last:null}
  let history=profile.history,route='snow-1'
- function select(id){if(circuit)return
-  route=id;title=(id.startsWith('dry')?'Pinecrest':'Frostpeak')+(id.endsWith('3')?' · 3 laps':'')
+ function select(id){
+  route=id;title=circuit?'Ember Ring · '+lapCount+' laps':dryTrack?'Pinecrest':'Frostpeak'
   $('.titlebar strong').textContent=title
   profile.boards??={}
-  history=id==='snow-1'?profile.history:(profile.boards[id]??=[])
+  if(routeSeed){
+   route=bestKey
+   history=profile.boards[route]??=[]
+   const entries=Object.keys(profile.boards).filter(k=>k.startsWith('oversteer:v1:')&&k!==route)
+   for(const k of entries.slice(0,-11))delete profile.boards[k]
+  }else history=circuit||id==='snow-1'?profile.history:(profile.boards[id]??=[])
   board='device'
  }
- if(!history.length&&validTime(previous?.time))history.push({time:previous.time,day:'Previous best'})
+ if(!routeSeed&&!history.length&&validTime(previous?.time))history.push({time:previous.time,day:'Previous best'})
  let attempt=today(),tab='daily',board='device',version=0,saved=true
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(profile))}catch{saved=false}}
  const line=(a,b)=>'<div class="line"><div>'+a+'</div><strong>'+b+'</strong></div>'
@@ -57,13 +64,13 @@ export function initPhase3(){
  function finish({time,drift=0,impacts=0,race=null,lapTimes=[],splits=[],longest=0}){
   if(!validTime(time))return null
   const before=rewards.map(([type,id])=>unlocked(type,id))
-  const goal=mission(attempt)
-  const dailyWon=time<=goal.par*(route.endsWith('3')?3:1)&&(goal.rule==='clean'?impacts===0:goal.rule==='drift'?drift>=3:true)
+  const goal=daily(attempt)
+  const dailyWon=time<=goal.par&&(goal.rule==='clean'?impacts===0:goal.rule==='drift'?drift>=3:true)
   if(dailyWon&&!profile.wins.includes(attempt))profile.wins.push(attempt)
   profile.count++
   if(!impacts)profile.clean++
   const unlocks=rewards.filter(([type,id],i)=>!before[i]&&unlocked(type,id)).map(r=>r[2])
-  const run={title,lapTimes,splits,longest,time,drift,impacts,race,unlocks,dailyWon,day:attempt}
+  const run={routeSeed,lapCount,dryTrack,circuit,title,lapTimes,splits,longest,time,drift,impacts,race,unlocks,dailyWon,day:attempt}
   profile.last=run
   history.push({time,day:attempt})
   history.sort((a,b)=>a.time-b.time)
@@ -78,10 +85,10 @@ export function initPhase3(){
   dialog.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
   status.textContent=saved?'':'Device storage unavailable. Progress lasts for this session.'
   const run=profile.last
-  const day=today(),goal=mission(day)
+  const day=today(),goal=daily(day)
   if(tab==='daily'){
    const complete=profile.wins.includes(day)
-   content.innerHTML=hero('Daily challenge / '+day,goal.title,goal.description+(route.endsWith("3")?" per lap on average":""))+
+   content.innerHTML=hero('Daily challenge / '+day,goal.title,goal.description)+
     line('Today',complete?'<span class="ok">Complete ✓</span>':'Open')+
     line('Daily wins',profile.wins.length)+
     '<p>Every stage start counts. Finish within the target time'+(goal.rule==='clean'?' without hitting a bank':goal.rule==='drift'?' with at least three seconds of drift':'')+'. A new challenge starts at midnight UTC.</p>'+
@@ -102,7 +109,7 @@ export function initPhase3(){
     '<div class="actionbar"><button class="primary" data-action="share">Share result</button><button data-action="rank">View rankings</button></div>'
   }else{
    content.innerHTML='<div class="eyebrow">' +title+' / Top 10</div><div class="actionbar">'+
-    (circuit?['device']:['device','world']).map(id=>'<button data-board="'+id+'" aria-pressed="'+(board===id)+'">'+id+'</button>').join('')+
+    (circuit||routeSeed?['device']:['device','world']).map(id=>'<button data-board="'+id+'" aria-pressed="'+(board===id)+'">'+id+'</button>').join('')+
     '</div><div id="p3-ranks"></div>'
    if(board==='device')$('#p3-ranks').innerHTML=history.map((r,i)=>line('<div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+r.day,times(r.time))).join('')||'<p>Your first finish will appear here.</p>'
    else world()
@@ -137,7 +144,7 @@ export function initPhase3(){
   const run=profile.last
   if(!run){open('results');return}
   const msg='Oversteer • '+(run.title||'Frostpeak')+' in '+times(run.time)+' • '+run.drift.toFixed(1)+'s drifting • '+run.impacts+' impacts. Can you beat it?'
-  const url='https://oversteer-five.vercel.app/'+(circuit?'?track=ember':'')
+  const url='https://oversteer-five.vercel.app/?track='+(run.circuit?'ember':run.dryTrack?'dry':'snow')+'&seed='+(Number(run.routeSeed)||0)+'&laps='+(Number(run.lapCount)||1)
   try{
    if(navigator.share){await navigator.share({title:'Oversteer',text:msg,url});return}
    await navigator.clipboard.writeText(msg+' '+url)
@@ -164,5 +171,5 @@ export function initPhase3(){
   if(action==='share')share()
   if(action==='rank')open('rankings')
  }
- return {select,open,start(){attempt=today()},finish,share,getRun:()=>profile.last,isUnlocked:unlocked,dailySummary:()=>mission(today()).description+(route.endsWith('3')?' ×3':'')}
+ return {select,open,start(){attempt=today()},finish,share,getRun:()=>profile.last,isUnlocked:unlocked,dailySummary:()=>daily(today()).description}
 }

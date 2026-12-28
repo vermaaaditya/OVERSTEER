@@ -3,11 +3,9 @@ Open Oversteer.html directly in a WebGL 2 desktop browser or run npm run dev fro
 
 ## New in this build
 
-- Use the stage arrows, Sprint or 3 Laps switch, and rival buttons to set up a race. After the finish, the camera circles your car and shows your placement or solo result. Use Run Details for splits, Rematch to race again, or Stage Menu to change event.
-- Run node finish.test.mjs for a Chrome check of the finish screen. This test simulates the final checkpoint and verifies a win, second place, a personal best and returning to the race.
-- Choose Frostpeak for snow and lake ice or Pinecrest for dry asphalt on the same mountain road. Both offer a 2.40 km sprint and three 2.40 km downhill runs. At each lap boundary the car returns to the start carrying speed and steering. These events have separate records, ghosts and rankings.
-- Orange markers highlight five jumps. Carry speed over the crest and check airtime in the HUD. Tap the checkpoint counter or press Q to recover at the last of four timing gates. The clock keeps running. Recovery is disabled in duels.
-- Ember Ring is a continuous two-lap circuit around a wind farm. Each lap is 1.20 km. The circuit has separate daily progress, local records and ghosts. Private duels are available on Frostpeak Sprint and Ember Ring.
+- Selecting a stage automatically draws a fresh course. Restart and Rematch keep the same corners. Records and ghosts are tied to the layout and event distance.
+- Frostpeak (snow) and Pinecrest (asphalt) offer 2.40 km sprints or solo Endless drives. Endless streams the road ahead, shows distance and allows checkpoint recovery every 600 m.
+- Ember Ring offers 2, 3 or 5 continuous laps of a 1.20 km circuit. Changing the lap count keeps the layout. Private duels use fixed courses on Frostpeak Sprint and two-lap Ember Ring.
 - In Garage, use Previous Edition from the R4 for **Atlas X SUV**. It is available immediately. It has a taller driving view and more body roll. All models share the AWD chassis for fair races.
 - Drive through the floating blue bottles, storing up to two charges. Tap **B**, left Shift or the boost button to spend one. Each burst lasts 1.65 seconds. Braking and pulling the handbrake interrupt thrust. Pickups are independent for each player.
 - Touch controls support simultaneous gas, steering and drift. Slide between left and right without lifting. Landscape gives the best view. Touch devices default to Low graphics unless a preference is saved.

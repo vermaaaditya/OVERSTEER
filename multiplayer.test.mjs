@@ -20,7 +20,7 @@ async function player(){
   const res=await route.fetch()
   await route.fulfill({response:res,body:(await res.text())+'\nwindow.testFinish=()=>{d.s=2400}'})
  })
- await page.goto(vite.resolvedUrls.local[0]+'?track=ember')
+ await page.goto(vite.resolvedUrls.local[0]+'?track=ember&duel=1')
  await page.waitForSelector('.ready',{state:'attached'})
  await page.selectOption('#opponents','4')
  await page.click('#go')

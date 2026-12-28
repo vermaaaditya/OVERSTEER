@@ -1,4 +1,4 @@
-import {circuit,lap} from './course.mjs'
+import {circuit,lap,endless,routeSeed} from './course.mjs'
 import {serviceBay} from './service-bay.js'
 import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
@@ -57,16 +57,46 @@ sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.camera.layers.enable(1)
 sun.shadow.normalBias=.029;sun.shadow.bias=-.00014;sun.shadow.radius=3
 scene.add(sun,sun.target)
-let seed=217
+let seed=routeSeed?1+(routeSeed>>>0)%2147483646:217
 export const rand=()=> (seed=seed*16807%2147483647)/2147483647
 const {sin,cos}=Math
 export const V=(...a)=>new T.Vector3(...a)
 const line=[V(0,0,0)]
-for(let i=0;i<2520;i++){
+if(!endless)for(let i=0;i<2520;i++){
  const a=heading(i-29.5)
  line.push(line[i].clone().add(V(sin(a),-grade(i-29.5),-cos(a))))
 }
+// Integrate one-metre samples lazily. A rolling buffer allows instant
+// rewinds to the latest checkpoint without keeping every previous metre.
+const samples=endless?Array.from({length:4096},()=>V()):null
+let low=0,high=0,originVersion=0
+function sample(m){
+ if(m<low-4096||m>high+4096){
+  low=high=m
+  samples[m&4095].set(0,0,0)
+  originVersion++
+ }
+ while(m>high){
+  const h=high+.5,a=heading(h)
+  const prev=samples[high&4095]
+  samples[++high&4095].set(prev.x+sin(a),prev.y-grade(h),prev.z-cos(a))
+  low=Math.max(low,high-4095)
+ }
+ while(m<low){
+  const h=low-.5,a=heading(h)
+  const prev=samples[low&4095]
+  samples[--low&4095].set(prev.x-sin(a),prev.y+grade(h),prev.z+cos(a))
+  high=Math.min(high,low+4095)
+ }
+ return samples[m&4095]
+}
 export function point(s,x=0,h=0){
+ if(endless){
+  const i=Math.floor(s),a=heading(s)
+  const p=sample(i).clone()
+  if(s!==i)p.lerp(sample(i+1),s-i)
+  return p.add(V(x*cos(a),h,x*sin(a)))
+ }
  s=circuit?((s%lap)+lap)%lap:clamp(s,-30,2488)
  const i=Math.floor(s)+30,a=heading(s)
  return line[i].clone().lerp(line[i+1],s-Math.floor(s)).add(V(x*cos(a),h,x*sin(a)))
@@ -83,12 +113,13 @@ function geom(p,uv,idx){
 }
 const cube=new T.BoxGeometry(),obj=new T.Object3D(),rock=new T.DodecahedronGeometry(1,0)
 const chunks=new Map()
+let localOrigin=V()
 function add(g,c,p,x,y,z,a=0,tilt=0){
- const key=Math.floor(p.z/35)+(circuit?':'+Math.floor(p.x/55):'')
+ const key=endless?0:Math.floor(p.z/35)+(circuit?':'+Math.floor(p.x/55):'')
  if(!chunks.has(key))chunks.set(key,new Map())
  const batch=chunks.get(key)
  if(!batch.has(g))batch.set(g,[])
- obj.position.copy(p);obj.scale.set(x,y,z);obj.rotation.set(tilt,-a,0,'YXZ');obj.updateMatrix()
+ obj.position.copy(p).sub(localOrigin);obj.scale.set(x,y,z);obj.rotation.set(tilt,-a,0,'YXZ');obj.updateMatrix()
  batch.get(g).push([obj.matrix.clone(),new T.Color(c)])
 }
 // Ragged, overlapping boughs, dark below with upper faces carrying snow.
@@ -112,28 +143,29 @@ function spruce(levels=12,branches=8){
 const pine=spruce()
 const terrain=[]
 const road=powder(),ice=powder(true),bank=powder(false,true)
-const lakeY=point(1004).y-2.2
-function shore(s){return circuit?0: clamp(Math.min((s-735)/48,(1050-s)/57),0,1)}
+const lakeY=endless?0:point(1004).y-2.2
+function shore(s){return circuit||endless?0: clamp(Math.min((s-735)/48,(1050-s)/57),0,1)}
 function rise(s,x){
  const r=Math.abs(x)
  if(r<=5.4)return 0
  if(circuit)s=(s%lap+lap)%lap
  const hill=.45+.18*sin(s*.45+x)+.076*cos(s*1.46)
  const height=r<7?hill*(r-5.4)/1.6:hill+(r-7)*(.16+.105*sin(s*.062+x*.09)+.065*cos(s*.113))
- if(x<0&&r>7)return T.MathUtils.lerp(height,lakeY-point(s).y-2,shore(s)*clamp((r-7)/10,0,1))
+ if(!endless&&x<0&&r>7)return T.MathUtils.lerp(height,lakeY-point(s).y-2,shore(s)*clamp((r-7)/10,0,1))
  return height
 }
-const endRoad=circuit?lap:2440
-for(let start=circuit?0:-30;start<endRoad;){
+let summer,dryStage=false
+function buildRoad(start,endRoad){
+ while(start<endRoad){
  let end=Math.min(start+40,endRoad)
- for(const split of [788,990])if(split>start)end=Math.min(split,end)
+ if(!endless)for(const split of [788,990])if(split>start)end=Math.min(split,end)
  for(let kind of [-1,0,1]){
  const p=[],uv=[],idx=[]
  const row=kind? [5.4,5.9,6.45,7,8,10,13,17,24,34,52].map(x=>kind*x):[-5.4,-4,-3,-2,-1,0,1,2,3,4,5.4]
  for(let s=start;s<=end;s++){
  for(let j=0;j<row.length;j++){
  const x=row[j],i=p.length/3
- p.push(...point(s,x,rise(s,x)));uv.push(kind?x/17+sin(s*.31)*.022:.5+x/12,s/12)
+ p.push(...point(s,x,rise(s,x)).sub(localOrigin));uv.push(kind?x/17+sin(s*.31)*.022:.5+x/12,s/12)
  if(s<end&&j<row.length-1){
  const k=i+row.length
  if(kind===-1)idx.push(i,k,i+1,i+1,k,k+1)
@@ -142,12 +174,16 @@ for(let start=circuit?0:-30;start<endRoad;){
  }
  }
  const tile=mesh(geom(p,uv,idx),kind?bank:surface(start)==='ice'?ice:road)
+ tile.position.copy(localOrigin)
  tile.userData.winter=tile.material
+ if(dryStage)tile.material=kind?summer.grass:summer.asphalt
  tile.userData.bounds=new T.Box3().setFromObject(tile);terrain.push(tile)
  }
  start=end
 }
-for(let s=circuit?0:-28;s<(circuit?lap:2442);s+=2){
+}
+function buildForest(start,end){
+for(let s=start;s<end;s+=2){
  for(let k of [-1,1]){
  const a=heading(s)
  if(s%12===0){
@@ -180,6 +216,11 @@ for(let s=circuit?0:-28;s<(circuit?lap:2442);s+=2){
  }
  }
 }
+}
+if(!endless){
+ buildRoad(circuit?0:-30,circuit?lap:2440)
+ buildForest(circuit?0:-28,circuit?lap:2442)
+}
 const rotors=[]
 if(circuit){
  // Striped rumble strips and a line of wind turbines inside the circuit.
@@ -205,12 +246,12 @@ if(circuit){
   }
  }
 }
-for(let s of circuit?[0]:[600,1200,1800,2400]){
+if(!endless)for(let s of circuit?[0]:[600,1200,1800,2400]){
  for(let k of [-1,1])add(cube,0xff4710,point(s,5.6*k,3),.5,6,.5)
  for(let j=-11;j<=11;j++)for(let r=0;r<2;r++)add(cube,(r+j)%2?0x102438:0xffffff,point(s,j*.5,5.4+r*.5),.51,.5,.55,heading(s))
 }
 // Paired orange chevrons before each takeoff.
-if(!circuit)for(const jump of jumps)for(const k of [-1,1]){
+if(!circuit&&!endless)for(const jump of jumps)for(const k of [-1,1]){
  for(const back of [5,9,13]){
   const s=jump-back
   add(cube,0xff6610,point(s,k*5.52,1.06),.13,1.8,.13,heading(s))
@@ -232,11 +273,13 @@ const proxy=new T.Scene()
 const proxyMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 const floor=new T.Mesh(new T.PlaneGeometry(210,210),new T.MeshBasicMaterial({color:0xb4c7dd}))
 floor.rotation.x=-Math.PI/2;proxy.add(floor)
+const stone=new T.MeshStandardMaterial({flatShading:true})
+function flushBatches(){
 for(const chunk of chunks.values()){
- const group=new T.Group();scene.add(group)
+ const group=new T.Group();group.position.copy(localOrigin);scene.add(group)
  let trees,reflection
  for(const [g,list] of chunk){
-  const m=new T.InstancedMesh(g,g===pine?treeMat:objectMat,list.length)
+  const m=new T.InstancedMesh(g,g===pine?treeMat:g===rock?stone:objectMat,list.length)
   list.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)})
   m.castShadow=m.receiveShadow=true;group.add(m)
   m.computeBoundingSphere()
@@ -247,17 +290,63 @@ for(const chunk of chunks.values()){
    caster.instanceMatrix=m.instanceMatrix;caster.layers.set(1);group.add(caster)
    reflection=new T.InstancedMesh(farPine,proxyMat,list.length)
    reflection.instanceMatrix=m.instanceMatrix;reflection.instanceColor=m.instanceColor
-   proxy.add(reflection)
+   reflection.position.copy(localOrigin);proxy.add(reflection)
   }
  }
  const bounds=new T.Box3().setFromObject(group)
  groups.push({group,trees,reflection,bounds})
 }
 
-// Road and scenery never move. Clamp matrix updates to the moving objects.
-for(const object of [...terrain,...groups.map(item=>item.group),...proxy.children.filter(child=>child!==floor)]){
+chunks.clear()
+}
+function freeze(objects){
+for(const object of objects){
  object.updateMatrixWorld(true)
  object.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false})
+}
+}
+if(!endless){
+ flushBatches()
+ freeze([...terrain,...groups.map(item=>item.group),...proxy.children.filter(child=>child!==floor)])
+}
+
+// Stream a fixed distance around the player, using page-local mesh coordinates
+// to avoid floating point jitter far from the start. Reseeding each page keeps
+// every tree and rock identical after checkpoint recovery or a restart.
+const pages=new Map()
+let activePage,activeOrigin
+function streamRoad(s){
+ const size=40,page=Math.floor(s/size)
+ if(activePage===page&&activeOrigin===originVersion)return
+ for(const [id,entry] of pages){
+  if(activeOrigin===originVersion&&Math.abs(id-page)<=12)continue
+  for(const tile of entry.tiles){
+   terrain.splice(terrain.indexOf(tile),1)
+   scene.remove(tile);tile.geometry.dispose()
+  }
+  const {group,reflection}=entry.batch
+  groups.splice(groups.indexOf(entry.batch),1)
+  scene.remove(group)
+  for(const instance of group.children)instance.dispose()
+  if(reflection){proxy.remove(reflection);reflection.dispose()}
+  pages.delete(id)
+ }
+ const previous=seed
+ for(let id=page-12;id<=page+12;id++){
+  if(pages.has(id))continue
+  const start=id*size,end=start+size
+  seed=1+((routeSeed^Math.imul(id,0x9e3779b9))>>>0)%2147483646
+  localOrigin=point(start)
+  const offset=terrain.length
+  buildRoad(start,end)
+  buildForest(start,end)
+  flushBatches()
+  const tiles=terrain.slice(offset),batch=groups.at(-1)
+  freeze([...tiles,batch.group,batch.reflection].filter(Boolean))
+  pages.set(id,{tiles,batch})
+ }
+ seed=previous
+ activePage=page;activeOrigin=originVersion
 }
 const peaks=new T.Group();scene.add(peaks)
 const peakMaterial=new T.MeshStandardMaterial({flatShading:true,vertexColors:true,side:T.DoubleSide})
@@ -335,13 +424,14 @@ lake.onBeforeRender=function(...args){
  lakeUpdate.apply(this,args)
 }
 export function render(dt,d,car){
+ if(endless)streamRoad(d.s)
  for(const rotor of rotors)rotor.rotation.z+=dt*.42
  elapsed+=dt;probeTime+=dt;shadowTime+=dt
  const pos=car.position
  cam.updateMatrixWorld()
  view.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  peaks.position.copy(pos)
- lake.visible=!circuit&&d.s>620&&d.s<1170&&cam.position.y>lakeY
+ lake.visible=!endless&&!circuit&&d.s>620&&d.s<1170&&cam.position.y>lakeY
  shoreRocks.visible=lake.visible
  const lakePass=lake.visible&&view.intersectsObject(lake)
  shadowReach.setFromCenterAndSize(pos,extent)
@@ -390,12 +480,9 @@ export function showRoom(car){
  post.draw(0,workshop)
 }
 
-let summer
-const stone=new T.MeshStandardMaterial({flatShading:true})
-for(const {group} of groups)for(const mesh of group.children)if(mesh.geometry===rock)mesh.material=stone
 export function setStageDry(dry){
  if(circuit)return
- setSurfaceMode(dry)
+ dryStage=dry;setSurfaceMode(dry)
  if(dry)summer??=summerGround()
  for(const tile of terrain){
   const winter=tile.userData.winter

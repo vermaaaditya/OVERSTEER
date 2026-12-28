@@ -1,4 +1,4 @@
-import {distance,nextLap,length} from './race.mjs'
+import {distance,length} from './race.mjs'
 import {drive,heading,reset,step,surface,clamp} from './physics.mjs'
 
 export const difficulties=['Solo time trial','Rookie','Club','Expert']
@@ -41,13 +41,13 @@ export function advanceGrid(bots,player,time,laps=1){
   if(b.finish||time<b.delay)continue
   if(Math.round(time/step)%4===0 || !b.target)plan(b,player,bots[1-i])
   drive(b,b.input,b.v<b.target,b.v>b.target+1.4,false)
-  if(b.s>=length){if((b.lap||0)+1<laps)nextLap(b);else b.finish=time}
+  if(b.s>=length)b.finish=time
  }
 }
 export function place(bots,s){
  return 1+bots.filter(b=>distance(b)>s||b.finish).length
 }
 export function standings(bots,time,laps=1){
- return [...bots.map(b=>({name:b.name,s:distance(b),time:b.finish})),{name:'YOU',s:length*laps,time}]
+ return [...bots.map(b=>({name:b.name,s:distance(b),time:b.finish})),{name:'YOU',s:length,time}]
   .sort((a,b)=>a.time&&b.time?a.time-b.time:b.s-a.s)
 }

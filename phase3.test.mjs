@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import board from './api/leaderboard.js'
 
-const js=readFileSync('phase3.js','utf8').replace(/^import .*course.mjs'/,readFileSync('course.mjs','utf8').replaceAll('export ','')).replace("import css from './phase3.css?inline'",'const css='+JSON.stringify(readFileSync('phase3.css','utf8'))).replace('export function initPhase3','function initPhase3')
+const js=readFileSync('phase3.js','utf8').replace(/^import .*course.mjs'/,"const circuit=false,routeSeed=0,lapCount=1,dryTrack=false,bestKey='frost-jolt1'").replace("import css from './phase3.css?inline'",'const css='+JSON.stringify(readFileSync('phase3.css','utf8'))).replace('export function initPhase3','function initPhase3')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(process.platform==='linux'?'/usr/bin/chromium':'C:/Program Files/Google/Chrome/Application/chrome.exe')})
 try{
  const page=await browser.newPage({viewport:{width:390,height:600}})

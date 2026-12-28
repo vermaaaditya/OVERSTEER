@@ -1,12 +1,12 @@
-import {circuit,ringHeading,ringGrade} from './course.mjs'
+import {circuit,ringHeading,ringGrade,routeSeed,route,endless,dryTrack} from './course.mjs'
 import {begin,push,advance,sync,mass} from './chassis.mjs'
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
-export const heading=circuit?ringHeading:s=>.68*Math.sin(s/53)+.43*Math.sin(s/26+.6)-.32*Math.sin(s/18+.9)
-import {grade as mountainGrade,roadDrop,takeoff} from './road-profile.mjs'
-export const grade=circuit?ringGrade:mountainGrade
-let dry=false
+export const heading=circuit?ringHeading:endless?route.mountain:routeSeed?sprintHeading:s=>.68*Math.sin(s/53)+.43*Math.sin(s/26+.6)-.32*Math.sin(s/18+.9)
+import {grade as mountainGrade,sprintHeading,roadDrop,takeoff} from './road-profile.mjs'
+export const grade=circuit?ringGrade:endless?route.rolling:mountainGrade
+let dry=dryTrack
 export function setSurfaceMode(enabled){dry=!circuit&&!!enabled}
-export const surface=s=>dry?'asphalt':!circuit&&s>=788&&s<990?'ice':'snow'
+export const surface=s=>dry?'asphalt':!circuit&&!endless&&s>=788&&s<990?'ice':'snow'
 export const step=1/120
 export function reset(){
  return {boost:0,charges:0,height:0,vertical:0,airborne:false,pitch:0,landing:0,jumpId:0,airTime:0,slope:grade(0),s:0,x:0,v:0,yaw:heading(0),travel:heading(0),steer:0,rate:0,load:0,roll:0,slide:0,gear:1,rpm:1050,shift:0,fire:0,throttle:0,grip:1,braking:false,impact:0,crashId:0,crashSide:0,crashStrength:0,contact:0,cooldown:0,approach:0,scrape:0,drift:0,pedal:0,wheels:[0,0,0,0],side:[0,0,0,0],held:0,lastKey:0}
@@ -163,7 +163,7 @@ export function drive(d,input,gas,brake,hb){
  // A flight tracks vertical motion in world space relative to the falling road.
  const speed=(s-d.s)/step
  d.landing*=Math.exp(-step*9)
- if(!circuit&&!d.airborne&&takeoff(d.s,s,speed)){
+ if(!circuit&&!endless&&!d.airborne&&takeoff(d.s,s,speed)){
   d.airborne=true;d.vertical=-speed*grade(d.s-1)+Math.min(1.25,speed*.041);d.jumpId++;d.airTime=0
  }
  if(d.airborne){
