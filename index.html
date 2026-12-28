@@ -33,9 +33,8 @@ small,label{font:700 12px monospace;letter-spacing:.14em}main{position:absolute;
 .introbrand small{letter-spacing:.35em}.loadnav{bottom:7%;width:min(440px,88vw)}
 .loadingline{height:3px;background:#fff3;margin:10px 0 26px;overflow:hidden}
 .loadingline:before{display:block;content:'';width:52%;height:100%;background:#ff632b;animation:sweep 1.25s ease-in-out infinite}
-#angles{display:flex;margin-top:10px;gap:5px}
-#angles button{flex:1;font:700 12px monospace;padding:12px 5px;letter-spacing:.08em;background:#0d223c}
-#angles [aria-pressed=true]{background:#fa511a}
+
+
 .ready #intro{opacity:0;pointer-events:none}
 @keyframes approach{to{transform:scale(1.18) translateY(-3%)}}
 @keyframes launch{from{opacity:0;transform:translateX(-7%) skew(-9deg)}}
@@ -59,13 +58,12 @@ body>canvas{z-index:0}
 .secondary,#reset{background:#102139d9;border:1px solid #ffffff69}
 button:hover,#reset:hover{background:#ff713c}
 #activity,#after{display:flex;gap:12px;flex-wrap:wrap;width:max-content;align-items:center;margin-top:2.5vh;max-width:42vw}
-#activity button,#after button,#shots button,.turntable button{font:700 12px monospace;letter-spacing:.055em;text-align:left;transform:none;background:#0a192cba;color:white;border:1px solid #ffffff38;padding:12px}
-#activity button:hover,#after button:hover,#shots button:hover,.turntable button:hover,.turntable button[aria-pressed=true]{background:#d94b1b}
+#activity button,#after button,.turntable button{font:700 12px monospace;letter-spacing:.055em;text-align:left;transform:none;background:#0a192cba;color:white;border:1px solid #ffffff38;padding:12px}
+#activity button:hover,#after button:hover,.turntable button:hover,.turntable button[aria-pressed=true]{background:#d94b1b}
 #activity #daily{border-left:3px solid #ff6627}
 #daily small{color:#ffb086;font-size:11px}
 #daily span{font:600 13px Arial;letter-spacing:0;margin-top:5px}
-#shots{position:fixed;bottom:13%;right:5%;display:flex;align-items:center;gap:13px;background:#06142699}
-#shots button{font:23px/1 Arial;padding:4px 13px}
+
 #garage{position:fixed;inset:0;pointer-events:none}
 .workshop,.turntable{position:absolute;pointer-events:auto}
 .workshop{width:clamp(278px,26vw,416px);left:4%;top:50%;transform:translateY(-50%);background:#091423ed;padding:clamp(14px,2vw,30px);border-top:3px solid #ff5c20;max-height:94vh;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
@@ -118,7 +116,6 @@ button:hover,#reset:hover{background:#ff713c}
  #activity,#after{max-width:90vw}#activity small{font-size:9px}
  #menu section{gap:16px;margin:14px 0}
  #menu h1{font-size:12vw}#conditions{font-size:10px}
- #shots{bottom:4%;right:5%}
  .workshop{width:94%;max-height:46vh;left:3%;top:auto;bottom:1%;transform:none;padding:12px 18px}
  .workshop h1{display:none}#choices article{padding:3px 0}
  #choices{margin-top:8px;margin-bottom:8px}
@@ -185,7 +182,7 @@ button:hover,#reset:hover{background:#ff713c}
  #launch{top:36%}
 }
 
-#menu main,.workshop,#menu #gfx,#shots,#home,.turntable #inspect{
+#menu main,.workshop,#menu #gfx,#home,.turntable #inspect{
  background:linear-gradient(120deg,#203e578c,#08182bba 65%,#0d203576);
  backdrop-filter:blur(20px) saturate(145%);-webkit-backdrop-filter:blur(20px) saturate(145%);
  border:1px solid #ffffff35;box-shadow:inset 0 1px #fff2,0 14px 52px #0003;border-radius:15px
@@ -270,21 +267,14 @@ button:hover,#reset:hover{background:#ff713c}
  </svg></div>
  <div class="introbrand"><strong><i></i>OVERSTEER</strong><small>FROSTPEAK &nbsp; / &nbsp; WINTER SERIES</small></div>
  <div class="loadnav"><small id="loadstate" role="status">PREPARING THE STAGE</small><div class="loadingline"></div>
- <small>CHOOSE YOUR OPENING VIEW</small>
- <div id="angles"><button data-view="0" aria-pressed="true">SUMMIT</button><button data-view="1">LAKESIDE</button><button data-view="2">FOREST</button></div></div>
+</div>
 </div>
 <script>
 if(new URLSearchParams(location.search).get('track')==='ember'){
  document.querySelector('.introbrand small').textContent='EMBER RING  /  WINTER SERIES'
- document.querySelectorAll('#angles button').forEach((b,i)=>b.textContent=['GRID','TURBINES','RIDGE'][i])
+
 }
 document.documentElement.classList.toggle('ember',new URLSearchParams(location.search).get('track')==='ember')
-window.opening=0
-document.getElementById('angles').onclick=function(e){
- if(!e.target.dataset.view)return
- window.opening=Number(e.target.dataset.view)
- for(const b of this.children)b.setAttribute('aria-pressed',b===e.target)
-}
 window.setTimeout(function(){
  const s=document.getElementById('loadstate')
  if(s)s.textContent='BUILDING THE MOUNTAIN'
@@ -306,7 +296,7 @@ window.addEventListener('error',function(){
 <nav id="activity"><button id="daily"><small>DAILY CHALLENGE &nbsp; ↗</small><span id="dailyline"></span></button><button id="scores">LEADERBOARD ↗</button></nav>
 <nav id="after" hidden><button id="results">RUN DETAILS</button><button id="shareRun">SHARE RUN ↗</button></nav>
 </main>
-<button id="home" hidden>STAGE MENU</button><div id="shots"><button id="previousView" aria-label="Previous scenic view">‹</button><small id="viewName">01 &nbsp; SUMMIT</small><button id="nextView" aria-label="Next scenic view">›</button></div>
+<button id="home" hidden>STAGE MENU</button>
 <footer><small><kbd>WASD</kbd> DRIVE &nbsp; <kbd>SPACE</kbd> HANDBRAKE &nbsp; <kbd>B</kbd> BOOST &nbsp; <kbd>R</kbd> RETRY &nbsp; <kbd>C</kbd> CAMERA &nbsp; <kbd>ESC</kbd> PAUSE</small><small>AWD &nbsp; / &nbsp; 6 SPEED</small></footer></div><aside id="garage" hidden>
  <div class="workshop">
  <label>01 &nbsp; / &nbsp; SERVICE BAY</label>

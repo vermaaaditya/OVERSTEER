@@ -1,3 +1,4 @@
+import {motionEffects} from './motion.js'
 import {distance,newEvent,advanceEvent,recover,courseName,ghostKey,eventKey} from './race.mjs'
 import {circuit,title,conditions,bestKey,lap} from './course.mjs'
 import {activate,collect} from './boost.mjs'
@@ -148,16 +149,10 @@ const locked=k=>!(k==='vehicle'&&config.vehicle===2)&&['livery','vehicle'].inclu
 for(const k in choices)if(!choices[k][config[k]]||locked(k))config[k]=stock[k]
 const surfaceCanvas=document.querySelector('body>canvas')
 let hood=false,opening=0,zoom=1,angle=-46,focus=-46,height=2.2,drag,menuAngle=-.72,introTime=0
-let viewIndex=0,autoOrbit=true
-const locations=[0,897,360],names=circuit?['GRID','TURBINES','RIDGE']:['SUMMIT','LAKESIDE','FOREST']
-function changeScenery(delta){
- viewIndex=(viewIndex+delta+3)%3
- $('viewName').textContent='0'+(viewIndex+1)+'  /  '+names[viewIndex]
- menuAngle=[-.72,-2.36,-1.15][viewIndex];autoOrbit=true;introTime=0
+let autoOrbit=true
+function changeScenery(){
+ menuAngle=-.72;autoOrbit=true;introTime=0
 }
-changeScenery(0)
-$('previousView').onclick=()=>changeScenery(-1)
-$('nextView').onclick=()=>changeScenery(1)
 $('dailyline').textContent=career.dailySummary()
 $('daily').onclick=()=>career.open('daily')
 $('scores').onclick=()=>career.open('rankings')
@@ -242,7 +237,6 @@ function show(state){
  $('after').hidden=duel.active||state!=='finish'
  $('field').hidden=state!=='menu'
  $('tag').hidden=state==='menu'
- $('shots').hidden=state!=='menu'
  $('home').hidden=!['paused','finish'].includes(state)
  if(state!=='run')ghost.visible=false
  $('activity').hidden=state==='finish'
@@ -389,6 +383,7 @@ function tick(){
  $('go').textContent=race?'REMATCH  ❯❯':'RACE GHOST  ❯❯'
  }
 }
+let flight=0
 function camera(dt){
  const {s,x,v,yaw,travel}=d
  const narrow=cam.aspect<1
@@ -419,11 +414,17 @@ function camera(dt){
  }else if(mode==='run'||snap){
  const dir=travel*.76+yaw*.04+heading(s)*.20
  const chaseRate=13-5*d.drift
+ flight=snap||matchMedia("(prefers-reduced-motion: reduce)").matches?0:flight+((d.airborne?1:0)-flight)*(1-Math.exp(-dt*7))
  let back=view===1?5.35:6.45+.61*d.drift+(config.vehicle===2?.46:0)
  if(narrow)back+=1.65
+ back+=flight*1.5
  let pos=car.position.clone().add(V(-Math.sin(dir)*back,view===1?1.87:3.07,Math.cos(dir)*back))
  const aim=dir*.47+heading(s+5)*.53
  let target=car.position.clone().add(V(Math.sin(aim)*8,(view===1?.86:1.12)-8*grade(s),-Math.cos(aim)*8))
+ // Frame the landing strip independently of the airborne chassis.
+ const ground=car.position.y-d.height
+ pos.y-=d.height*.63
+ target.y=ground+(view===1?.86:1.12)+d.height*.41+point(s+8).y-point(s).y
  cam.fov=(narrow?72:57)+Math.min(26,v*.57)+Math.min(1,d.boost*3)*6
  if(view===2){
  pos=car.localToWorld(V(0,config.vehicle===2?1.62:1.33,-1.03));target=car.localToWorld(V(0,.84,-14));cam.fov=77
@@ -438,7 +439,7 @@ function camera(dt){
  cam.lookAt(target);snap=false
  crashPulse*=Math.exp(-dt*9)
  cam.rotateZ(sideHit*crashPulse*.032)
- cam.position.y+=Math.sin(time*72)*crashPulse*.05-d.landing*.12
+ cam.position.y+=Math.sin(time*72)*crashPulse*.05
  }
  cam.updateProjectionMatrix()
 }
@@ -474,7 +475,7 @@ function frame(now){
  }
  if(mode==='garage'){car.position.set(0,.012,0);car.rotation.set(0,0,0)}
  else if(mode==='menu'){
- const at=locations[viewIndex]
+ const at=0
  car.position.copy(point(at,0,.012));car.rotation.set(-grade(at),-heading(at),0,'YXZ')
  }else{
  car.position.copy(point(d.s,d.x,.012+d.height));car.rotation.set(-grade(d.s)+d.pitch,-d.yaw,0,'YXZ')
@@ -486,13 +487,13 @@ function frame(now){
  if(mode==='garage')showRoom(car)
  else{
   if(mode==='run')spray(dt,d)
-  render(dt,mode==='menu'?{s:locations[viewIndex],v:0,slide:0,yaw:0,travel:0}:d,car)
+  render(dt,mode==='menu'?{s:0,v:0,slide:0,yaw:0,travel:0}:d,car)
  }
  requestAnimationFrame(frame)
 }
 frame(last)
 requestAnimationFrame(()=>{
- changeScenery((window.opening||0)-viewIndex)
+ changeScenery()
  document.body.classList.add('ready')
  setTimeout(()=>$('intro')?.remove(),640)
 })

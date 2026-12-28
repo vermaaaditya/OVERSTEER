@@ -20,15 +20,16 @@ function stage(preview, gain, limit = 39){
 // still integrates all body positions, velocities, torques and forces.
 function maneuver(api, speed, sign, frames, handbrake, road=70) {
  const car=Object.assign(api.reset(),{yaw:0,travel:0,v:speed,gear:2,rpm:5400})
- let peak=0
- for(let i=0;i<frames+72;i++){
+ let peak=0,carry=0
+ for(let i=0;i<frames+(handbrake?150:72);i++){
   car.s=road
   car.x=0
   api.drive(car,i<frames?sign:0,true,false,i<frames&&handbrake)
+  if(i===frames+60)carry=Math.abs(car.yaw-car.travel)
   peak=Math.max(peak,Math.abs(car.yaw-car.travel))
   assert.ok(Number.isFinite(car.yaw+car.travel+car.v),'finite state')
  }
- return {turn:car.yaw,peak,recovered:Math.abs(car.yaw-car.travel)}
+ return {turn:car.yaw,peak,carry,recovered:Math.abs(car.yaw-car.travel)}
 }
 const current={drive,reset}
 for(const speed of [10,24,35]){
@@ -42,6 +43,7 @@ for(const speed of [10,24,35]){
   assert.ok(Math.abs(right.turn+left.turn)<.0005,'mirrored steering')
   assert.ok(right.turn>tap.turn*3,'held turn retains authority')
   assert.ok(slide.peak>right.peak,'handbrake initiates drift')
+  if(speed===24)assert.ok(slide.carry>.15,'powered slide should still be visible half a second after release')
   assert.ok(slide.peak<.66 && slide.recovered<.18,'recover after release')
  }
 }

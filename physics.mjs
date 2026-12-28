@@ -55,14 +55,14 @@ export function drive(d,input,gas,brake,hb){
  // A handbrake tap frees the rear. A held throttle can lengthen a
  // committed slide, while lifting and countersteering restore rear grip.
  const sliding=clamp((Math.abs(slip)-.08)/.15,0,1)
- const carry=(.32+.68*Math.abs(d.steer))*d.throttle*clamp((v-7)/10,0,1)*(1-.7*catching)
- d.drift=smooth(d.drift,Math.max(d.slide,sliding*carry*clamp(d.drift*2.8,0,1)),d.slide>d.drift?13:7)
+ const carry=(.60+.40*Math.abs(d.steer))*d.throttle*clamp((v-7)/10,0,1)*(1-.7*catching)
+ d.drift=smooth(d.drift,Math.max(d.slide,sliding*carry*clamp(d.drift*2.8,0,1)),d.slide>d.drift?13:3.6+7*catching+4*(1-d.throttle))
  const loose=d.drift*(1-d.slide)*carry
  const lock=(.165*d.slide+.071*loose+steerHelp)*response*clamp(v/6,0,1)
  const rearSlip=Math.atan2(lat-d.rate*1.35,Math.max(3,fwd))
  // As the rear loses grip, unwind the front wheels. Ease the catch
  // during a handbrake pull so the driver can still initiate a slide.
- const catchBias=clamp(rearSlip,-.65,.65)*(.57-.46*d.slide-.21*loose)*clamp((Math.abs(rearSlip)-.075)*6,0,1)
+ const catchBias=clamp(rearSlip,-.65,.65)*(.57-.46*d.slide-.23*loose)*clamp((Math.abs(rearSlip)-.075)*6,0,1)
  const resistance=1.34+.00265*v*v+deep*v*.22
  // Reserve tire force for a sustained corner, but leave short corrections gentle.
  const loaded=Math.abs(response)*clamp((v-12)/12,0,1)
@@ -89,7 +89,7 @@ export function drive(d,input,gas,brake,hb){
   // budget. When the driver lifts, the tires regain lateral authority.
   const split=front?1-.64*loose:1+.64*loose
   const longitudinal=clamp(driveForce*split-brakeDemand,-grip*.90,grip*.81)
-  const lateralMax=Math.sqrt(Math.max(0,grip*grip-longitudinal*longitudinal))*(front?1:1-.64*d.slide-.18*loose)
+  const lateralMax=Math.sqrt(Math.max(0,grip*grip-longitudinal*longitudinal))*(front?1:1-.64*d.slide-.235*loose)
   const falloff=front?0:.08*d.drift*clamp((Math.abs(slipAngle)-.13)/.28,0,1)
   const lateral=-lateralMax*(1-falloff)*Math.tanh(slipAngle*(front?11:13))
   d.side[i]=smooth(d.side[i],lateral,clamp(v/.29,45,100))
@@ -131,7 +131,8 @@ export function drive(d,input,gas,brake,hb){
   const normal=-edge*bank*mass
   push(normal*Math.cos(relative),normal*Math.sin(relative))
  }
- if(!d.airborne)push(resistance*Math.sin(slip)*mass,(grade(s)*9.81-resistance*Math.cos(slip))*mass)
+ if(d.airborne)push(.00265*v*v*Math.sin(slip)*mass,-.00265*v*v*Math.cos(slip)*mass)
+ else push(resistance*Math.sin(slip)*mass,(grade(s)*9.81-resistance*Math.cos(slip))*mass)
  if(d.boost>0){
   d.boost=Math.max(0,d.boost-step)
   if(!d.airborne&&!brake&&!hb)push(0,12*mass*clamp((53-v)/9,0,1))
@@ -163,7 +164,7 @@ export function drive(d,input,gas,brake,hb){
  const speed=(s-d.s)/step
  d.landing*=Math.exp(-step*9)
  if(!circuit&&!d.airborne&&takeoff(d.s,s,speed)){
-  d.airborne=true;d.vertical=-speed*grade(d.s-1);d.jumpId++;d.airTime=0
+  d.airborne=true;d.vertical=-speed*grade(d.s-1)+Math.min(1.25,speed*.041);d.jumpId++;d.airTime=0
  }
  if(d.airborne){
   d.airTime+=step

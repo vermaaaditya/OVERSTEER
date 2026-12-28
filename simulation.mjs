@@ -39,7 +39,7 @@ function cleanStage(){
  let ticks=0
  while(d.s<2400 && ticks*step<95){
   const {s,v,yaw,x,travel}=d
-  const turn=heading(s+v*.65)-yaw-x*.08-(travel-heading(s))*.3
+  const turn=heading(s+v*.65)-yaw-x*.098-(travel-heading(s))*.3
   const curvature=Math.max(...[.32,.76,1.24].map(t=>
    Math.abs(heading(s+v*t+6)-heading(s+v*t-6))/12))
   const limit=Math.min(36,Math.sqrt(16/Math.max(curvature,.001)))

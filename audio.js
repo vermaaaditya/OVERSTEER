@@ -1,3 +1,4 @@
+let windGain,windFilter
 let impactGain,scrapeGain,hitId=0
 let ctx,master,rumble,whine,hiss,noise,filter,intake,boost,tire,burst,previous=0
 let coast,coastGain,vent,pipeGain,pressure=0,priorLoad=0,priorGear=1,lastTime=0,lastVent=-1
@@ -40,6 +41,8 @@ function prepare(){
  const data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
  hiss=ctx.createBufferSource();hiss.buffer=noise;hiss.loop=true;hiss.start()
+ windFilter=band('lowpass',850,.65)
+ hiss.connect(windFilter);windGain=gain(windFilter);windGain.connect(master)
  const gravel=band('bandpass',580,.75)
  hiss.connect(gravel);scrapeGain=gain(gravel);scrapeGain.connect(master)
  const impact=band('lowpass',870,1.2)
@@ -95,7 +98,10 @@ export function mix(d){
   thud.connect(env).connect(master);thud.start();thud.stop(now+.2)
  }
  hitId=d.crashId
- set(tire.gain,.0027*d.v+Math.abs(d.travel-d.yaw)*.21)
+ const airflow=clamp((d.v-10)/36)
+ set(windFilter.frequency,400+1400*airflow,.12)
+ set(windGain.gain,airflow**2*(.22+.04*Math.sin(now*4.1))+(d.airborne?.09:0),.1)
+ set(tire.gain,d.airborne?0:.0027*d.v+Math.abs(d.travel-d.yaw)*.21)
  if(d.fire>0&&!previous){
  const now=ctx.currentTime
  burst.gain.cancelScheduledValues(now);burst.gain.setValueAtTime(1.1,now)

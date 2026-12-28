@@ -36,7 +36,7 @@ W or up accelerates, S or down brakes. A and D or the left and right arrows stee
 Ease off before tight corners. Turn in, briefly tap Space to rotate the rear, then countersteer as you reapply power. From 788 m to 990 m the icy lakeside road has less lateral grip. Rear tire tracks use a rolling texture, so only recent marks remain. Snow uses a wrapped light scattering approximation and screen-space occlusion. The car samples a local reflection probe periodically. The high-speed blur is radial. The lake reflection is planar. Asphalt smoke is available via spray(dt, d, 'asphalt') for a future dry stage. Ember Ring runs on packed snow.
 
 ## Stage menu and garage
-Choose Summit, Lakeside or Forest during loading, or use the arrows on the stage menu to revisit each view. Drag the scenery to look around. These are three viewpoints on the same timed route.
+The menu opens with a slow automatic camera move. Drag the car to take over the view.
 
 In the service bay, drag left or right to orbit, drag vertically to adjust camera height, or use the angle slider. Scroll or press + to zoom. Open the hood to inspect the engine. The buttons for wheels, body kit, wing, edition and livery move the camera to show the change. Save & Return keeps unlocked selections in this browser.
 
