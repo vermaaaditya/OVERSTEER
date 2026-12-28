@@ -4,7 +4,7 @@ Open Oversteer.html directly in a WebGL 2 desktop browser or run npm run dev fro
 ## New in this build
 
 - Selecting a stage automatically draws a fresh course. Restart and Rematch keep the same corners. Records and ghosts are tied to the layout and event distance.
-- Frostpeak (snow) and Pinecrest (asphalt) offer 2.40 km sprints or solo Endless drives. Endless streams the road ahead, shows distance and allows checkpoint recovery every 600 m.
+- Frostpeak (snow) and Pinecrest (asphalt) offer 2.40 km sprints or solo Endless drives. Endless streams the road ahead, shows distance and allows checkpoint recovery every 600 m. Watch for orange jump markers as you travel between pine forest, meadow, stone gorge and village. Tap the House button or press N to toggle the original instrumental loop generated with Sound.
 - Ember Ring offers 2, 3 or 5 continuous laps of a 1.20 km circuit. Changing the lap count keeps the layout. Private duels use fixed courses on Frostpeak Sprint and two-lap Ember Ring.
 - In Garage, use Previous Edition from the R4 for **Atlas X SUV**. It is available immediately. It has a taller driving view and more body roll. All models share the AWD chassis for fair races.
 - Drive through the floating blue bottles, storing up to two charges. Tap **B**, left Shift or the boost button to spend one. Each burst lasts 1.65 seconds. Braking and pulling the handbrake interrupt thrust. Pickups are independent for each player.

@@ -15,8 +15,8 @@
 #roomCode{flex:1;min-width:0;text-transform:uppercase;letter-spacing:3px}
 #lobby #cancelRoom{float:right;background:none;font-size:25px;padding:0}
 #roomStatus,#lobby #roomTrack{color:#7defff;font:700 16px monospace}
-#nitro{position:absolute;bottom:0;left:50%;transform:translateX(-50%) skew(-7deg);background:#091c32df;border:1px solid #52ddff;color:#c9f7ff;font:900 italic 15px Arial;pointer-events:auto;min-width:146px;padding:13px}
-#nitro.charged{background:#42e4ff;color:#061629;box-shadow:0 0 18px #11baff77}
+:is(#nitro,#radio){position:absolute;bottom:0;left:50%;transform:translateX(-50%) skew(-7deg);background:#091c32df;border:1px solid #52ddff;color:#c9f7ff;font:900 italic 15px Arial;pointer-events:auto;min-width:146px;padding:13px}
+:is(#nitro,#radio).charged{background:#42e4ff;color:#061629;box-shadow:0 0 18px #11baff77}
 @media(max-width:650px),(max-height:520px){
  #menu #field{gap:5px}
  #field select{font-size:10px;max-width:44vw;padding:6px 3px}
@@ -26,12 +26,12 @@
 @media(pointer:coarse){
  #touch{display:flex;bottom:0;justify-content:space-between;pointer-events:none}
  #touch div{display:flex;gap:5px;align-items:end;pointer-events:auto}
- #touch button,#nitro{touch-action:none;-webkit-touch-callout:none;transform:none;border-radius:14px;font:900 12px Arial;background:#071625d9;border:1px solid #b9d8f5a8;padding:0;width:clamp(52px,10vw,88px);height:clamp(62px,17vh,84px)}
+ #touch button,:is(#nitro,#radio){touch-action:none;-webkit-touch-callout:none;transform:none;border-radius:14px;font:900 12px Arial;background:#071625d9;border:1px solid #b9d8f5a8;padding:0;width:clamp(52px,10vw,88px);height:clamp(62px,17vh,84px)}
  #touch #steering button{font-size:22px}
  #touch [data-k=KeyW]{background:#ff571d;height:clamp(73px,21vh,106px)}
  #touch [data-k=Space]{color:#ffd3a4}
  #touch button.down{background:#d8f7ff;color:#11223b}
- #nitro{left:auto;right:0;bottom:116px;min-width:106px;height:49px}
+ :is(#nitro,#radio){left:auto;right:0;bottom:116px;min-width:106px;height:49px}
  #speed{bottom:91px;right:50%;transform:translateX(50%);font-size:35px}
  #tach{bottom:78px;right:50%;transform:translateX(50%);font-size:10px}
  #tach em{height:3px;margin-top:3px}
@@ -53,7 +53,7 @@
  #tach{bottom:39px}
  #stageMap:not(.expanded){bottom:79px;--size:77px}
  #camera{left:82px;bottom:83px}
- #nitro{bottom:93px}
+ :is(#nitro,#radio){bottom:93px}
  #position{top:65px}
 }
 @media(max-height:400px){
@@ -72,19 +72,19 @@ body>canvas{position:fixed;width:100vw!important;height:100dvh!important}
  #tach{bottom:115px}
  #stageMap:not(.expanded){bottom:159px;--size:86px}
  #camera{bottom:115px}
- #nitro{min-width:85px}
+ :is(#nitro,#radio){min-width:85px}
 }
 #returnStage,.ember #field label:has(#format),.ember #field label:has(#track){display:none}
 .ember #field{grid-template-columns:1fr 1fr}
 .ember #returnStage{display:grid;place-items:center;align-self:end;padding:10px 3px;border:1px solid #ffffff36;border-radius:7px;background:#0714238a;color:white;font:bold 12px Arial;text-decoration:none}
 .ember #returnStage:hover,.ember #returnStage:focus-visible{background:#db501e}
 #lobby{background:linear-gradient(125deg,#243f55eb,#071629ec);border-radius:16px;backdrop-filter:blur(20px);box-shadow:0 22px 54px #0006}
-#lobby button,#lobby input,#nitro{border-radius:8px}
+#lobby button,#lobby input,:is(#nitro,#radio){border-radius:8px}
 #lobby div{gap:6px}
-#nitro{transform:translateX(-50%)}
+:is(#nitro,#radio){transform:translateX(-50%)}
 #menu #ticker{pointer-events:none}
 @media(pointer:coarse){
- #nitro{transform:none}
+ :is(#nitro,#radio){transform:none}
  #position{top:83px}
 }
 @media(max-height:430px){
@@ -167,3 +167,6 @@ body>canvas{position:fixed;width:100vw!important;height:100dvh!important}
 #menu #field #lengths:has([data-format="3"]) button{min-width:clamp(30px,6vw,46px);padding-inline:4px}
 #lengths small{padding:0 4px;font:700 10px monospace;color:#bad1e3}
 @media(max-width:390px){#lengths small{display:none}}
+
+#radio[hidden]{display:none!important}
+#radio[aria-pressed=false]{opacity:.7}

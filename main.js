@@ -1,3 +1,5 @@
+import musicUrl from './alpine.mp3?inline'
+import {section} from './road-profile.mjs'
 import {motionEffects} from './motion.js'
 import {distance,newEvent,advanceEvent,recover,courseName,eventKey} from './race.mjs'
 import {circuit,title,conditions,bestKey,lap,lapCount,totalLength,routeSeed,endless,dryTrack} from './course.mjs'
@@ -98,6 +100,26 @@ $('checkpoint').onclick=()=>{
 }
 document.body.classList.toggle('freeDrive',endless)
 $('nitro').hidden=endless
+const music=endless?new Audio():null
+let musicOn=read('alpine-radio','on')==='on'
+function radio(){
+ if(!music)return
+ const b=$('radio')
+ b.textContent='♫ HOUSE  ·  '+(musicOn?'ON':'OFF')
+ b.setAttribute('aria-pressed',String(musicOn))
+ if(mode!=='run'||!musicOn){music.pause();return}
+ if(!music.src)music.src=musicUrl
+ music.loop=true;music.volume=.21
+ music.play().catch(()=>{if(mode==='run'&&musicOn)b.textContent='♫ PLAY HOUSE'})
+}
+if(music){
+ $('radio').hidden=false
+ $('radio').onclick=()=>{
+  musicOn=music.paused||!musicOn
+  save('alpine-radio',musicOn?'on':'off')
+  radio();$('radio').blur()
+ }
+}
 $('bar').hidden=endless
 opponents.querySelector('[value="4"]').disabled=endless||dry||circuit&&laps!==2
 $('roomTrack').textContent=title+' / '+(circuit?'2 LAPS':'SPRINT')
@@ -273,7 +295,7 @@ updateGarage();chooseEvent();reflectSetup()
 function show(state){
  $('menu').classList.toggle('resultsView',state==='finish')
  $('podium').hidden=state!=='finish'
- mode=state;keys.clear();releaseTouch()
+ mode=state;radio();keys.clear();releaseTouch()
  $('ticker').hidden=state!=='menu'
  $('pause').textContent=duel.active?'EXIT':'❚❚'
  $('after').hidden=duel.active||state!=='finish'
@@ -340,6 +362,7 @@ onkeydown=e=>{
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
  if(e.code==='KeyB'||e.code==='ShiftLeft')return boost()
+ if(endless&&e.code==='KeyN'&&!e.repeat&&mode==='run')return $('radio').click()
  if(e.code==='KeyM'&&mode==='run')return $('stageMap').click()
  if(e.code==='KeyC'&&mode==='run')return $('camera').click()
  if(e.code==='Escape')return mode==='paused'?start():pause()
@@ -513,14 +536,17 @@ function frame(now){
  updateMeter(now);acc+=dt
  while(acc>=step&&mode==='run'){tick();acc-=step}
  d.dry=dry;const {s,v,rpm,gear}=d
- $('timer').textContent=fmt(time);$('bar').value=distance(d)
+ $('timer').textContent=endless?(s/1000).toFixed(2)+' KM':fmt(time);$('bar').value=distance(d)
  $('checkpoint').textContent=endless?'CP '+event.passed:'CP '+event.passed+'/'+(totalLength/600)
  $('airtime').textContent=event.air>.1&&time<event.airUntil?'AIR '+event.air.toFixed(2)+' S':''
  navigate(d,bots,time<until?split:'',now)
  if(now>=nextHud){
  nextHud=now+50;raceHud()
  if(circuit)$('lap').textContent='LAP '+Math.min(laps,1+Math.floor(s/lap))+' / '+laps
- if(endless){$('lap').textContent='FREE DRIVE';$('timer').textContent=(s/1000).toFixed(2)+' KM'}
+ if(endless){
+  const gap=section(s).lip-s
+  $('lap').textContent=gap>=0&&gap<100?'JUMP  ·  '+Math.ceil(gap)+' M':s<250?'FREE DRIVE':['PINE PASS','HIGH MEADOW','STONE GORGE','SUNSET VILLAGE'][Math.round(s/600)%4]
+ }
  $('nitro').classList.toggle('charged',!!(d.charges||d.boost))
  $('nitro').textContent=d.boost?'BOOST '+d.boost.toFixed(1):'BOOST '+(matchMedia('(pointer:coarse)').matches?'':'[B] ')+d.charges+'/2'
  $('drift').textContent=crashPulse>.16?'IMPACT':inSlide?'DRIFT   '+driftSeconds.toFixed(1)+' s':d.scrape>.4?'SNOWBANK':''

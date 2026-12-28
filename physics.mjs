@@ -3,7 +3,7 @@ import {begin,push,advance,sync,mass} from './chassis.mjs'
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 export const heading=circuit?ringHeading:endless?route.mountain:routeSeed?sprintHeading:s=>.68*Math.sin(s/53)+.43*Math.sin(s/26+.6)-.32*Math.sin(s/18+.9)
 import {grade as mountainGrade,sprintHeading,roadDrop,takeoff} from './road-profile.mjs'
-export const grade=circuit?ringGrade:endless?route.rolling:mountainGrade
+export const grade=circuit?ringGrade:mountainGrade
 let dry=dryTrack
 export function setSurfaceMode(enabled){dry=!circuit&&!!enabled}
 export const surface=s=>dry?'asphalt':!circuit&&!endless&&s>=788&&s<990?'ice':'snow'
@@ -163,7 +163,7 @@ export function drive(d,input,gas,brake,hb){
  // A flight tracks vertical motion in world space relative to the falling road.
  const speed=(s-d.s)/step
  d.landing*=Math.exp(-step*9)
- if(!circuit&&!endless&&!d.airborne&&takeoff(d.s,s,speed)){
+ if(!circuit&&!d.airborne&&takeoff(d.s,s,speed)){
   d.airborne=true;d.vertical=-speed*grade(d.s-1)+Math.min(1.25,speed*.041);d.jumpId++;d.airTime=0
  }
  if(d.airborne){

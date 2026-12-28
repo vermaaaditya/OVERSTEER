@@ -4,7 +4,7 @@ import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import url from './winter.hdr?url&inline'
-import {jumps} from './road-profile.mjs'
+import {jumps,section} from './road-profile.mjs'
 import {heading,grade,surface,clamp,setSurfaceMode} from './physics.mjs'
 import {powder,normalMap,summerGround} from './snow.js'
 import {makePost} from './post.js'
@@ -152,6 +152,7 @@ function rise(s,x){
  const hill=.45+.18*sin(s*.45+x)+.076*cos(s*1.46)
  const height=r<7?hill*(r-5.4)/1.6:hill+(r-7)*(.16+.105*sin(s*.062+x*.09)+.065*cos(s*.113))
  if(!endless&&x<0&&r>7)return T.MathUtils.lerp(height,lakeY-point(s).y-2,shore(s)*clamp((r-7)/10,0,1))
+ if(endless&&r>7)return height+(r-7)*(.32*region(s,2)-.21*region(s,1)-.11*region(s,3))
  return height
 }
 let summer,dryStage=false
@@ -182,7 +183,35 @@ function buildRoad(start,endRoad){
  start=end
 }
 }
+// Crossfade the same regional weights in the terrain, props and lighting.
+function region(s,n){
+ const d=Math.abs(((Math.max(0,s)/600-n+6)%4)-2)
+ return 1-T.MathUtils.smoothstep(d,.28,.72)
+}
+function valleyLight(s){
+ const meadow=region(s,1),gorge=region(s,2),village=region(s,3)
+ sun.color.setHex(dryStage?0xffedbf:0xffe4c7).lerp(warm,village).lerp(cool,gorge)
+ sun.intensity=(dryStage?2.82:2.3)+meadow*.52-gorge*.89
+ scene.fog.color.setHex(dryStage?0xbcd8e1:0xb2cde4).lerp(dusk,village).lerp(haze,gorge)
+ scene.backgroundIntensity=.88+.18*meadow-.37*gorge-.34*village
+}
+const warm=new T.Color(0xff9f51),cool=new T.Color(0xadcafa),dusk=new T.Color(0xffb390),haze=new T.Color(0x8da6bb)
+function lodge(s,k){
+ const x=k*15,y=rise(s,x),a=heading(s)
+ const part=(dx,h,d,w,b,l,c,tilt=0)=>add(cube,c,point(s+d,x+dx,y+h),w,b,l,a,tilt)
+ part(0,1,0,6,5,7,0x874331)
+ for(const side of [-1,1]){
+  part(0,4.45,side*1.95,7.3,.36,4.65,dryStage?0x392e32:0xf1f7ff,-side*.47)
+  part(-k*3.03,2,side*2,.12,1.2,1.35,0xffc365)
+ }
+ part(0,3.95,0,6,1.1,4,0x623927)
+ part(k*1.7,5,1,.7,2.9,.8,0x553d36)
+}
 function buildForest(start,end){
+if(endless){
+ const jump=section(start).lip
+ if(jump>=start&&jump<end)jumpMarkers(jump)
+}
 for(let s=start;s<end;s+=2){
  for(let k of [-1,1]){
  const a=heading(s)
@@ -197,9 +226,11 @@ for(let s=start;s<end;s+=2){
  if(s%4===0)add(cube,0x505964,p,.19,1.1,.19,a)
  }
  if(circuit&&k===1||k<0&&shore(s)>.01)continue
+ const open=endless?region(s,1):0,cliff=endless?region(s,2):0,town=endless?region(s,3):0
+ if(town>.65&&s%48===(k<0?0:24))lodge(s,k)
  for(let j=0;j<2;j++){
  const x=k*(9+j*10+rand()*(j?20:9)),h=4+rand()*10
- if(rand()<.18)continue
+ if(rand()<.18+.78*open+.58*cliff+.74*town)continue
  const base=rise(s,x)-.37
  add(cube,0x392d2a,point(s,x,base+h*.19),h*.02,h*.4,h*.02)
  add(pine,rand()>.5?0xe7f1ff:0xbcd4db,point(s,x,base),h,h,h,rand()*6)
@@ -209,8 +240,8 @@ for(let s=start;s<end;s+=2){
  add(rock,0x566575,point(s,x,rise(s,x)),r,r*.82,r,rand()*5)
  add(rock,0xe7f4ff,point(s,x,rise(s,x)+r*.48),r*.95,r*.52,r)
  }
- if(s%6===0&&(k===1||sin(s*.021)>.47)){
- const h=(4+rand()*6+8*(1+sin(s*.041)))*(s<120?.28:1),x=k*(23+rand()*10),a=rand()*1.6
+ if(s%6===0&&open<.45&&town<.45&&(cliff>.4||k===1||sin(s*.021)>.47)){
+ const h=(4+rand()*6+8*(1+sin(s*.041)))*(s<120?.28:1)*(1+cliff*.7),x=k*(23+rand()*10-cliff*6),a=rand()*1.6
  add(rock,0x5c6672,point(s,x,1),10,h,12,a)
  add(rock,0xe6efff,point(s,x,h*.61),8.7,h*.43,10.5,a)
  }
@@ -251,7 +282,8 @@ if(!endless)for(let s of circuit?[0]:[600,1200,1800,2400]){
  for(let j=-11;j<=11;j++)for(let r=0;r<2;r++)add(cube,(r+j)%2?0x102438:0xffffff,point(s,j*.5,5.4+r*.5),.51,.5,.55,heading(s))
 }
 // Paired orange chevrons before each takeoff.
-if(!circuit&&!endless)for(const jump of jumps)for(const k of [-1,1]){
+if(!circuit&&!endless)for(const jump of jumps)jumpMarkers(jump)
+function jumpMarkers(jump){for(const k of [-1,1]){
  for(const back of [5,9,13]){
   const s=jump-back
   add(cube,0xff6610,point(s,k*5.52,1.06),.13,1.8,.13,heading(s))
@@ -260,6 +292,7 @@ if(!circuit&&!endless)for(const jump of jumps)for(const k of [-1,1]){
    add(cube,0xfff1b2,p,.14,.13,.68,heading(s)+side*Math.PI/2,-.77)
   }
  }
+}
 }
 const treeSeed=seed
 const midPine=spruce(6,6),farPine=spruce(3,5)
@@ -424,7 +457,7 @@ lake.onBeforeRender=function(...args){
  lakeUpdate.apply(this,args)
 }
 export function render(dt,d,car){
- if(endless)streamRoad(d.s)
+ if(endless){streamRoad(d.s);valleyLight(d.s)}
  for(const rotor of rotors)rotor.rotation.z+=dt*.42
  elapsed+=dt;probeTime+=dt;shadowTime+=dt
  const pos=car.position
