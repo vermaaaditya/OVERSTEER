@@ -32,7 +32,14 @@ export function initPhase3(){
  const content=$('.contents'),status=$('.status')
  const previous=read('frost-jolt1')
  const profile=read(key)||{count:validTime(previous?.time)?1:0,clean:0,history:[],wins:[],last:null}
- const history=profile.history
+ let history=profile.history,route='snow-1',title='Frostpeak'
+ function select(id){
+  route=id;title=(id.startsWith('dry')?'Pinecrest':'Frostpeak')+(id.endsWith('3')?' · 3 laps':'')
+  $('.titlebar strong').textContent=title
+  profile.boards??={}
+  history=id==='snow-1'?profile.history:(profile.boards[id]??=[])
+  board='device'
+ }
  if(!history.length&&validTime(previous?.time))history.push({time:previous.time,day:'Previous best'})
  let attempt=today(),tab='daily',board='device',version=0,saved=true
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(profile))}catch{saved=false}}
@@ -45,16 +52,16 @@ export function initPhase3(){
   ['livery',2,'Pure livery','Finish without impacts or complete 3 runs'],
   ['vehicle',1,'Alpine RS','Beat a daily challenge or complete 5 runs']
  ]
- function finish({time,drift=0,impacts=0,race=null}){
+ function finish({time,drift=0,impacts=0,race=null,lapTimes=[],splits=[],longest=0}){
   if(!validTime(time))return null
   const before=rewards.map(([type,id])=>unlocked(type,id))
   const goal=mission(attempt)
-  const dailyWon=time<=goal.par&&(goal.rule==='clean'?impacts===0:goal.rule==='drift'?drift>=3:true)
+  const dailyWon=time<=goal.par*(lapTimes.length||1)&&(goal.rule==='clean'?impacts===0:goal.rule==='drift'?drift>=3:true)
   if(dailyWon&&!profile.wins.includes(attempt))profile.wins.push(attempt)
   profile.count++
   if(!impacts)profile.clean++
   const unlocks=rewards.filter(([type,id],i)=>!before[i]&&unlocked(type,id)).map(r=>r[2])
-  const run={time,drift,impacts,race,unlocks,dailyWon,day:attempt}
+  const run={title,lapTimes,splits,longest,time,drift,impacts,race,unlocks,dailyWon,day:attempt}
   profile.last=run
   history.push({time,day:attempt})
   history.sort((a,b)=>a.time-b.time)
@@ -72,7 +79,7 @@ export function initPhase3(){
   const day=today(),goal=mission(day)
   if(tab==='daily'){
    const complete=profile.wins.includes(day)
-   content.innerHTML=hero('Daily challenge / '+day,goal.title,goal.description)+
+   content.innerHTML=hero('Daily challenge / '+day,goal.title,goal.description+(route.endsWith("3")?" per lap on average":""))+
     line('Today',complete?'<span class="ok">Complete ✓</span>':'Open')+
     line('Daily wins',profile.wins.length)+
     '<p>Every stage start counts. Finish within the target time'+(goal.rule==='clean'?' without hitting a bank':goal.rule==='drift'?' with at least three seconds of drift':'')+'. A new challenge starts at midnight UTC.</p>'+
@@ -82,14 +89,17 @@ export function initPhase3(){
     rewards.map(([type,id,title,desc])=>line(title+'<div class="muted">'+desc+'</div>',unlocked(type,id)?'<span class="ok">Ready ✓</span>':'Locked')).join('')+
     '<p class="muted">Equip unlocked items in the garage. Progress stays on this device.</p>'
   }else if(tab==='results'){
-   if(!run){content.innerHTML=hero('Last run','Grid ready','Finish Frostpeak to unlock your first result.');return}
-   content.innerHTML=hero('Latest finish / '+run.day,times(run.time),run.dailyWon?'Daily challenge complete':'Daily challenge missed')+
+   if(!run){content.innerHTML=hero('Last run','Grid ready','Finish a stage to unlock your first result.');return}
+   content.innerHTML=hero((run.title||'Frostpeak')+' / '+run.day,times(run.time),run.dailyWon?'Daily challenge complete':'Daily challenge missed')+
     (run.race?'<div class="eyebrow">AI race · ' +raceText(run.race.level)+'</div>'+run.race.rows.map((r,i)=>line('P'+(i+1)+' · '+raceText(r.name),r.time?times(r.time):Math.ceil(2400-r.s)+' m to go')).join(''):'')+
+    (run.lapTimes||[]).map((t,i)=>line('Lap '+(i+1),times(t))).join('')+
+    (run.splits||[]).map((t,i)=>line('CP '+(i+1),times(t))).join('')+
+    line('Longest jump',(run.longest||0).toFixed(2)+' s')+
     line('Drift time',run.drift.toFixed(1)+' s')+line('Bank impacts',run.impacts)+
     (run.unlocks.length?line('Unlocked',run.unlocks.join(' · ')):'')+
     '<div class="actionbar"><button class="primary" data-action="share">Share result</button><button data-action="rank">View rankings</button></div>'
   }else{
-   content.innerHTML='<div class="eyebrow">Frostpeak / Top 10</div><div class="actionbar">'+
+   content.innerHTML='<div class="eyebrow">' +title+' / Top 10</div><div class="actionbar">'+
     ['device','world'].map(id=>'<button data-board="'+id+'" aria-pressed="'+(board===id)+'">'+id+'</button>').join('')+
     '</div><div id="p3-ranks"></div>'
    if(board==='device')$('#p3-ranks').innerHTML=history.map((r,i)=>line('<div class="rank">'+String(i+1).padStart(2,'0')+'</div>'+r.day,times(r.time))).join('')||'<p>Your first finish will appear here.</p>'
@@ -102,7 +112,7 @@ export function initPhase3(){
   box.innerHTML='<p>Loading world rankings…</p>'
   try{
    if(!/^https?:$/.test(location.protocol))throw Error()
-   const response=await fetch('/api/leaderboard',post?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(post)}:{cache:'no-store'})
+   const response=await fetch('/api/leaderboard?route='+route,post?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(post)}:{cache:'no-store'})
    if(response.status===400){box.innerHTML='<p>This run could not be ranked.</p>';return}
    if(!response.ok)throw Error()
    const {rows}=await response.json()
@@ -124,7 +134,7 @@ export function initPhase3(){
  async function share(){
   const run=profile.last
   if(!run){open('results');return}
-  const msg='Oversteer • Frostpeak in '+times(run.time)+' • '+run.drift.toFixed(1)+'s drifting • '+run.impacts+' impacts. Can you beat it?'
+  const msg='Oversteer • '+(run.title||'Frostpeak')+' in '+times(run.time)+' • '+run.drift.toFixed(1)+'s drifting • '+run.impacts+' impacts. Can you beat it?'
   const url='https://oversteer-five.vercel.app/'
   try{
    if(navigator.share){await navigator.share({title:'Oversteer',text:msg,url});return}
@@ -152,5 +162,5 @@ export function initPhase3(){
   if(action==='share')share()
   if(action==='rank')open('rankings')
  }
- return {open,start(){attempt=today()},finish,share,getRun:()=>profile.last,isUnlocked:unlocked,dailySummary:()=>mission(today()).description}
+ return {select,open,start(){attempt=today()},finish,share,getRun:()=>profile.last,isUnlocked:unlocked,dailySummary:()=>mission(today()).description+(route.endsWith('3')?' ×3':'')}
 }

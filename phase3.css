@@ -42,3 +42,6 @@
  #p3-dialog nav{gap:0;padding:0 8px}#p3-dialog nav button{font-size:10px}
  #p3-dialog .hero{padding:16px}#p3-dialog .line{font-size:13px}
 }
+#p3-dialog{background:linear-gradient(140deg,#25455ddc,#081728ec 66%);border:1px solid #ffffff47;border-radius:18px;backdrop-filter:blur(22px) saturate(140%);box-shadow:inset 0 1px #fff3,0 24px 90px #0007}
+#p3-dialog button,#p3-dialog .hero{border-radius:8px}
+#p3-dialog .titlebar{background:#ffffff0a}

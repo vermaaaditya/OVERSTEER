@@ -321,7 +321,7 @@ export function animateCar(d,dt){
  body.rotation.x=-d.load*.055
  body.position.y=Math.sin(d.s*3)*.003+d.impact*.12
  coat=T.MathUtils.lerp(coat,Math.min(1,d.v*.038+d.slide),1-Math.exp(-dt*1.25))
- snowBands.forEach(m=>m.material.opacity=coat)
+ snowBands.forEach(m=>m.material.opacity=d.dry?0:coat)
  for(const [index,w] of wheels.entries()){
  w.rotation.order='YXZ'
  w.rotation.x-=d.v*dt/.373*(w.position.z>0?1-d.slide*.91:1)

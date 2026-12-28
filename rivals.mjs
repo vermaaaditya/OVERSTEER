@@ -1,3 +1,4 @@
+import {distance,nextLap,length} from './race.mjs'
 import {drive,heading,reset,step,surface,clamp} from './physics.mjs'
 
 export const difficulties=['Solo time trial','Rookie','Club','Expert']
@@ -34,19 +35,19 @@ function plan(b,player,other){
  b.target=desired
  b.input=Math.abs(turn)>.012?Math.sign(turn):0
 }
-export function advanceGrid(bots,player,time){
+export function advanceGrid(bots,player,time,laps=1){
  for(let i=0;i<bots.length;i++){
   const b=bots[i]
   if(b.finish||time<b.delay)continue
   if(Math.round(time/step)%4===0 || !b.target)plan(b,player,bots[1-i])
   drive(b,b.input,b.v<b.target,b.v>b.target+1.4,false)
-  if(b.s>=2400)b.finish=time
+  if(b.s>=length){if((b.lap||0)+1<laps)nextLap(b);else b.finish=time}
  }
 }
 export function place(bots,s){
- return 1+bots.filter(b=>b.s>s||b.finish).length
+ return 1+bots.filter(b=>distance(b)>s||b.finish).length
 }
-export function standings(bots,time){
- return [...bots.map(b=>({name:b.name,s:b.s,time:b.finish})),{name:'YOU',s:2400,time}]
+export function standings(bots,time,laps=1){
+ return [...bots.map(b=>({name:b.name,s:distance(b),time:b.finish})),{name:'YOU',s:length*laps,time}]
   .sort((a,b)=>a.time&&b.time?a.time-b.time:b.s-a.s)
 }

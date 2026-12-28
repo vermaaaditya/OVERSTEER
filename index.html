@@ -184,6 +184,72 @@ button:hover,#reset:hover{background:#ff713c}
  #stageMap{bottom:66px}#camera{bottom:70px;left:94px}
  #launch{top:36%}
 }
+
+#menu main,.workshop,#menu #gfx,#shots,#home,.turntable #inspect{
+ background:linear-gradient(120deg,#203e578c,#08182bba 65%,#0d203576);
+ backdrop-filter:blur(20px) saturate(145%);-webkit-backdrop-filter:blur(20px) saturate(145%);
+ border:1px solid #ffffff35;box-shadow:inset 0 1px #fff2,0 14px 52px #0003;border-radius:15px
+}
+#menu main{left:4%;width:clamp(410px,46vw,780px);padding:clamp(16px,2vw,38px);border-top-color:#ffffff70;max-height:79dvh;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+#menu main h1{font-size:clamp(54px,6.2vw,110px);line-height:1.03;margin:16px 0 6px}
+#menu main section{margin:2.3vh 0;justify-content:space-between;padding:13px 0;border-block:1px solid #fff2;gap:6px}
+#menu section small,#conditions{color:#c3d9eb;font-size:clamp(10px,.8vw,14px)}
+#gold{color:#ffcc80}
+#field{display:grid;grid-template-columns:1fr .77fr 1.34fr;gap:7px;align-items:stretch}
+#field label{min-width:0;display:grid;gap:6px;color:#bcd7e9;font:700 10px monospace;letter-spacing:.17em}
+#field select{width:100%;min-width:0;color:white;background:#0714238a;border:1px solid #ffffff36;padding:10px 4px;font:700 clamp(11px,1vw,14px) Arial;cursor:pointer;border-radius:7px}
+#field option{background:#122437;color:white}
+#field select:hover,#field select:focus-visible{border-color:#ff9253}
+#menu button,#garage button:not(#paints button){border-radius:7px;transform:none;transition:background .16s,box-shadow .16s}
+#menu #go,.workshop #done{background:linear-gradient(108deg,#ff793b,#f34212);box-shadow:inset 0 1px #ffffff61,0 5px 18px #ff531433}
+#menu #go:hover,.workshop #done:hover{background:#ff7236}
+#menu .actions{display:grid;grid-template-columns:1.45fr 1fr}
+#menu .actions button{padding:1em .5em}
+#menu #activity,#menu #after{display:grid;grid-template-columns:1.45fr 1fr;width:100%;max-width:100%;align-items:stretch;margin-top:9px}
+#activity button,#after button,#openGarage{background:#ffffff0e;border-color:#ffffff42}
+#activity #scores{text-align:center}
+#menu #gfx{border-radius:9px}
+.workshop{background-color:#051226a8;border-top:3px solid #fb6927}
+.turntable #inspect{width:max-content;margin:auto;padding:4px;border-radius:10px}
+#checkpoint{pointer-events:auto;transform:none;font:700 11px monospace;color:#ffe0c4;background:#08172999;padding:4px 6px;border:1px solid #ffffff42;border-radius:4px}
+#checkpoint:hover{background:#df541c;color:white}
+#checkpoint:after{content:' ↻'}
+#position{top:105px}
+#airtime{background:#132532e6;color:#8effdf;padding:5px 8px}
+#airtime:empty{display:none}
+@media(max-width:900px),(max-height:680px){
+ #menu main{padding:14px;max-height:76dvh}
+ #menu main h1{margin:9px 0 4px;font-size:clamp(43px,6vw,68px)}
+ #field select{padding:7px 3px}
+ #menu main section{padding:8px 0;margin:10px 0}
+ #menu .actions button{padding:12px 5px}
+ #activity button{font-size:10px;padding:7px}
+}
+@media(max-width:660px),(max-height:490px){
+ #checkpoint{font-size:9px;padding:4px 2px}
+ #position{top:78px}
+}
+@media(max-width:650px) and (orientation:portrait){
+ #menu main{width:92%;top:11%;max-height:70dvh;padding:12px}
+ #field{gap:4px}#field select{font-size:10px;padding:7px 1px}
+ #menu main h1{font-size:11vw}
+ #menu main section b{font-size:15px}
+ #activity #daily small,#activity #scores{font-size:9px;letter-spacing:.02em}
+ #activity button{padding:6px}
+ #hud>span:first-child{max-width:26vw}
+ #checkpoint{white-space:normal;font-size:8px}
+ #position{top:88px}
+}
+@media(max-height:490px){
+ #menu main{top:56%;padding:9px 12px;max-height:81dvh;width:min(410px,65vw)}
+ #menu main h1{font-size:9vh;margin:5px 0}
+ #menu main section{padding:5px 0;margin:5px 0}
+ #menu .actions button{padding:7px}
+ #field select{padding:4px}
+ #field label{gap:2px}
+ #hud>span:first-child{padding:4px 6px}
+ #hud>span #timer{font-size:15px}
+}
 </style></head><body><div id="intro">
  <div class="landscape">
  <svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -223,9 +289,9 @@ window.addEventListener('error',function(){
  if(s&&!document.body.classList.contains('ready'))s.textContent='CANNOT START · RELOAD WITH WEBGL 2 ENABLED'
 })
 </script><div id="shade"></div><div id="menu"><header><strong><i></i>OVERSTEER</strong><div id="gfx"><div id="meters"><output id="fps">–</output> FPS <em id="ms"></em></div><label for="quality">GRAPHICS</label><select id="quality" aria-label="Graphics preset" title="Graphics preset · G to cycle"></select><small>G</small></div></header>
-<main><label id="field">RACE MODE <select id="opponents" aria-label="Race mode"><option value="0">SOLO TIME TRIAL</option><option value="1">2 BOTS · ROOKIE</option><option value="2" selected>2 BOTS · CLUB</option><option value="3">2 BOTS · EXPERT</option></select></label><label id="tag" hidden>01 &nbsp; / &nbsp; ALPINE TIME TRIAL</label><h1 id="title">FROSTPEAK</h1>
+<main><div id="field"><label>STAGE<select id="track"><option value="snow">FROSTPEAK</option><option value="dry">PINECREST</option></select></label><label>FORMAT<select id="format"><option value="sprint">SPRINT</option><option value="laps">3 LAPS</option></select></label><label>RIVALS<select id="opponents" aria-label="Race mode"><option value="0">SOLO TIME TRIAL</option><option value="1">2 BOTS · ROOKIE</option><option value="2" selected>2 BOTS · CLUB</option><option value="3">2 BOTS · EXPERT</option></select></label></div><label id="tag" hidden>01 &nbsp; / &nbsp; ALPINE TIME TRIAL</label><h1 id="title">FROSTPEAK</h1>
 <small id="conditions">2.40 KM &nbsp; • &nbsp; PACKED SNOW &nbsp; • &nbsp; −8°C</small>
-<section><span><small>CAR</small><b id="ride">R4 TURBO</b></span><span><small>GOLD</small><b>1:35.000</b></span><span><small>BEST</small><b id="best">–:––.–––</b></span></section>
+<section><span><small>CAR</small><b id="ride">R4 TURBO</b></span><span><small>GOLD</small><b id="gold">1:35.000</b></span><span><small>BEST</small><b id="best">–:––.–––</b></span></section>
 <div class="actions"><button id="go">START STAGE &nbsp; ❯❯</button><button class="secondary" id="openGarage">GARAGE</button></div>
 <nav id="activity"><button id="daily"><small>DAILY CHALLENGE &nbsp; ↗</small><span id="dailyline"></span></button><button id="scores">LEADERBOARD ↗</button></nav>
 <nav id="after" hidden><button id="results">RUN DETAILS</button><button id="shareRun">SHARE RUN ↗</button></nav>
@@ -247,5 +313,5 @@ window.addEventListener('error',function(){
  <div class="orbit"><small>ORBIT</small><input id="rotate" aria-label="Camera orbit" type="range" min="-180" max="180" value="-46"><button id="zoom" title="Zoom toggle">＋</button></div>
  <small id="inspectHint">DRAG TO ROTATE &nbsp; / &nbsp; SCROLL TO ZOOM</small>
  </div>
-</aside><div id="hud" hidden><span><small>STAGE TIME</small><b id="timer"></b></span><div id="guidance"><svg id="turnIcon" viewBox="0 0 60 60" role="img"><path/></svg><span><b id="note"></b><small id="metres"></small></span><div id="then">THEN<svg id="nextIcon" viewBox="0 0 60 60" role="img"><path/></svg></div><progress max="2400" id="bar"></progress></div><button style="pointer-events:auto" id="pause">Ⅱ</button><button id="camera">C / CHASE</button><small id="tach"></small><div id="position" hidden><strong id="place"></strong><div id="gaps"></div></div><small id="launch" hidden>ACCELERATE TO START</small><div id="alerts"><small id="ice" hidden>ICE</small><small id="split"></small><small id="drift"></small></div><button id="stageMap" title="Stage map · M"><canvas id="route"></canvas><small>M ＋</small></button><b id="speed"></b><div id="touch" style="pointer-events:auto"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="Space">HB</button><button data-k="KeyS">▼</button><button data-k="KeyW">▲</button></div></div>
+</aside><div id="hud" hidden><span><small>STAGE TIME</small><b id="timer"></b><button id="checkpoint" title="Recover at checkpoint (Q)"></button></span><div id="guidance"><svg id="turnIcon" viewBox="0 0 60 60" role="img"><path/></svg><span><b id="note"></b><small id="metres"></small></span><div id="then">THEN<svg id="nextIcon" viewBox="0 0 60 60" role="img"><path/></svg></div><progress max="2400" id="bar"></progress></div><button style="pointer-events:auto" id="pause">Ⅱ</button><button id="camera">C / CHASE</button><small id="tach"></small><div id="position" hidden><strong id="place"></strong><div id="gaps"></div></div><small id="launch" hidden>ACCELERATE TO START</small><div id="alerts"><small id="airtime"></small><small id="ice" hidden>ICE</small><small id="split"></small><small id="drift"></small></div><button id="stageMap" title="Stage map · M"><canvas id="route"></canvas><small>M ＋</small></button><b id="speed"></b><div id="touch" style="pointer-events:auto"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="Space">HB</button><button data-k="KeyS">▼</button><button data-k="KeyW">▲</button></div></div>
 <script type="module" src="/main.js"></script></html>

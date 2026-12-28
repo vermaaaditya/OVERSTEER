@@ -51,6 +51,7 @@ export function resetSnow(){
  pixels.fill(0);tracks.clearUpdateRanges();tracks.needsUpdate=true;full=true;cursor.value=-100
 }
 export function press(d){
+ if(d.dry)return
  const s=d.s-1.35,end=Math.floor(s*16)
  const x=d.x-1.35*Math.sin(d.yaw-d.travel)
  if(d.v<.5||end<=Math.floor(cursor.value*16))return
@@ -60,7 +61,7 @@ export function press(d){
   const base=(r&(rows-1))*width*4
   pixels.fill(0,base,base+width*4)
   const center=previousX+(x-previousX)*(r-start+1)/(end-start+1)
-  for(const side of [-1,1]){
+  if(!d.airborne)for(const side of [-1,1]){
    const u=Math.round(width*(.5+(center+side*.94)/12))
    for(let j=Math.max(0,u-4);j<Math.min(width,u+4);j++)
     pixels[base+j*4]=Math.abs(j-u)>=3?102:r%3===0?255:200
@@ -95,3 +96,25 @@ export function powder(ice=false,bank=false){
  return mat
 }
 export {normalMap}
+
+// Linear albedo. Centre dashes repeat every six metres at the road UV scale.
+export function summerGround(){
+ const tarmac=new Uint8Array(size*4),turf=new Uint8Array(size*4)
+ for(let i=0;i<size;i++){
+  const x=Math.abs((i%n+.5)/n-.5)*12,z=Math.floor(i/n)*12/n,h=height[i]
+  const grain=rand()-.5
+  const paint=byte(171+grain*52+h*25)
+  const tar=byte(21+grain*15+6*h+Math.max(0,x-4.3)*12-4*Math.cos((x-.9)*3.25))
+  const grass=byte(54+40*h+grain*25)
+  const rgb=Math.abs(x-4.75)<.075?[paint,paint,paint*.91]:
+    x<.079&&z%6<2.6?[paint,paint*.56,paint*.07]:[tar*.93,tar*.98,tar*1.04]
+  tarmac.set([...rgb,255],i*4)
+  turf.set([grass*(.53+h*.24),grass,grass*.2,255],i*4)
+ }
+ const material=(pixels,scale)=>{
+  const mat=new T.MeshStandardMaterial({map:texture(pixels),normalMap,roughness:.92,side:T.DoubleSide})
+  mat.normalScale.setScalar(scale)
+  return mat
+ }
+ return {asphalt:material(tarmac,.18),grass:material(turf,.81)}
+}

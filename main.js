@@ -1,6 +1,7 @@
+import {distance,newEvent,advanceEvent,recover,courseName,ghostKey,eventKey} from './race.mjs'
 import {navigate,mapSize} from './navigation.js'
 import {initPhase3} from "./phase3.js"
-import {scene,showRoom,cam,render,V,point,setGraphics,presetNames} from './stage.js'
+import {scene,setStageDry,showRoom,cam,render,V,point,setGraphics,presetNames} from './stage.js'
 import {drive,reset,step,heading,grade} from './physics.mjs'
 import {grid,advanceGrid,place,standings,difficulties} from "./rivals.mjs"
 import {car,rivalModels,ghost,configure,garagePose,animateCar,importCar} from './car.js'
@@ -38,6 +39,25 @@ const fmt=t=>Math.floor(Math.round(t*1000)/60000)+':'+(Math.round(t*1000)%60000/
 if(pb)$('best').textContent=fmt(pb.time)
 let mode='menu',d=reset(),time=0,trace=[],split='',until=0,acc=0,prior,view=0,snap=true
 const career=initPhase3()
+let dry=false,laps=1,event=newEvent(1)
+function chooseEvent(){
+ dry=$('track').value==='dry';laps=$('format').value==='laps'?3:1
+ setStageDry(dry)
+ d.dry=dry
+ $('title').textContent=courseName(dry).toUpperCase()
+ $('conditions').textContent=(laps===3?'7.20 KM · 3 LAPS':'2.40 KM · SPRINT')+(dry?' · ASPHALT':' · PACKED SNOW')
+ $('gold').textContent=fmt(95*laps)
+ pb=read(ghostKey(dry,laps),null)
+ $('best').textContent=pb?fmt(pb.time):'–:––.–––'
+ career.select(eventKey(dry,laps))
+ $('dailyline').textContent=career.dailySummary()
+}
+for(const select of [$('track'),$('format')])select.onchange=()=>{chooseEvent();select.blur()}
+$('checkpoint').onclick=()=>{
+ if(mode!=='run'||waiting)return
+ d=recover(event,d);snap=true;clearSpray();resetSnow();crashPulse=0
+ split='RECOVERED';until=time+1.3;$('checkpoint').blur()
+}
 const opponents=$('opponents')
 let level=read('frostpeak-difficulty',2)
 if(!Number.isInteger(level)||!difficulties[level])level=2
@@ -57,8 +77,8 @@ function updateRivals(dt){
   const chase=view<2&&gap<0&&gap> -10
   const fade=Math.min(1,Math.max(.13,(clearance-.6)*2.5),chase?Math.max(.13,dx/1.9):1)
   car.visible=true
-  car.position.copy(point(b.s,b.x,.012))
-  car.rotation.set(-grade(b.s),-b.yaw,0,'YXZ')
+  car.position.copy(point(b.s,b.x,.012+b.height))
+  car.rotation.set(-grade(b.s)+b.pitch,-b.yaw,0,'YXZ')
   model.update(b,dt,fade)
  }
 }
@@ -66,9 +86,9 @@ function raceHud(){
  $('position').hidden=!bots.length
  $('launch').hidden=!waiting
  if(!bots.length)return
- $('place').textContent=waiting?'GRID  /  3':'P'+place(bots,d.s)+' / 3'
+ $('place').textContent=waiting?'GRID  /  3':'P'+place(bots,distance(d))+' / 3'
  $('gaps').textContent=bots.map(b=>{
-  const gap=b.s-d.s
+  const gap=distance(b)-distance(d)
   return b.name.padEnd(5)+(b.finish?'FIN':waiting?'READY':Math.abs(gap)<.5?'EVEN':(gap>0?'↑ ':'↓ ')+Math.round(Math.abs(gap))+' m')
  }).join('\n')
 }
@@ -166,7 +186,7 @@ $('model').onchange=async e=>{
  try{await importCar(e.target.files[0]);$('status').textContent='Model loaded for this session.';$('hood').hidden=true}
  catch(err){$('status').textContent=err.message}
 }
-updateGarage()
+updateGarage();chooseEvent()
 function show(state){
  mode=state;keys.clear()
  $('field').hidden=state!=='menu'
@@ -176,7 +196,7 @@ function show(state){
  if(state!=='run')ghost.visible=false
  $('after').hidden=state!=='finish';$('activity').hidden=state==='finish'
  introTime=0;drag=null
- if(state!=='finish')$('conditions').textContent='2.40 KM   ·   PACKED SNOW   ·   −8°C'
+ if(state==='menu')chooseEvent()
  $('dailyline').textContent=career.dailySummary()
  ;(state==='run'?$('hud'):document.querySelector('header')).append(gfx)
  resetMeter()
@@ -197,7 +217,7 @@ function start(retry=false){
  if(mode==='garage')return
  soundStart()
  if(mode!=='paused'||retry){
- d=reset();time=until=acc=0;trace=[];resetSnow();clearSpray();career.start()
+ d=reset();time=until=acc=0;trace=[];resetSnow();clearSpray();career.start();event=newEvent(laps);$('bar').max=2400*laps
  mapSize(false);bots=grid(level);waiting=bots.length>0
  driftSeconds=lastCrash=crashPulse=0;inSlide=false
  }
@@ -205,7 +225,7 @@ function start(retry=false){
 }
 function pause(){
  if(mode!=='run')return
- show('paused');$('title').textContent='PAUSED';$('go').textContent='RESUME  ❯❯';$('tag').textContent='FROSTPEAK / '+fmt(time)
+ show('paused');$('title').textContent='PAUSED';$('go').textContent='RESUME  ❯❯';$('tag').textContent=courseName(dry)+' / '+fmt(time)
 }
 const cameras=['CHASE','LOW','HOOD','AERIAL','CINEMA']
 $('camera').onclick=()=>{view=(view+1)%cameras.length;snap=true;$('camera').textContent='C / '+cameras[view]}
@@ -217,7 +237,8 @@ onkeydown=e=>{
  if(e.key==='Enter'&&e.target.tagName==='BUTTON')return
  if(mode==='garage'){if(e.code==='Escape')$('done').click();return}
  if(e.code==='KeyG'&&!e.repeat){chooseQuality(presetNames[(selector.selectedIndex+1)%presetNames.length]);return}
- if(e.target===opponents)return
+ if(e.target===opponents||e.target===$('track')||e.target===$('format'))return
+ if(e.code==='KeyQ'&&!e.repeat&&mode==='run')return $('checkpoint').click()
  if(e.target===selector&&['ArrowDown','ArrowUp','Enter','Space'].includes(e.code))return
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
@@ -244,28 +265,30 @@ function tick(){
   if(key==='KeyD'||key==='ArrowRight')input=1
   if(key==='KeyA'||key==='ArrowLeft')input=-1
  }
- const old=d.s
+ 
  drive(d,input,gas,brake,hb)
- inSlide=d.v>8&&Math.abs(d.yaw-d.travel)>.14&&d.scrape<.15
+ inSlide=!d.airborne&&d.v>8&&Math.abs(d.yaw-d.travel)>.14&&d.scrape<.15
  if(inSlide)driftSeconds+=step
  if(d.crashId!==lastCrash){lastCrash=d.crashId;sideHit=d.crashSide;crashPulse=d.crashStrength}
  time+=step
- if(bots.length)advanceGrid(bots,d,time)
- const {s,x,yaw}=d
- if(trace.length<=time*20)trace.push([s,x,yaw])
- if(Math.floor(s/600)>Math.floor(old/600)){
- split='S'+Math.floor(s/600)+'  '+fmt(time);until=time+2
+ if(bots.length)advanceGrid(bots,d,time,laps)
+ const mark=advanceEvent(event,d,time,step)
+ if(trace.length<=time*20)trace.push([+d.s.toFixed(2),+d.x.toFixed(2),+d.yaw.toFixed(3),d.lap||0,+d.height.toFixed(2)])
+ if(mark==='checkpoint'||mark==='lap'){
+  split=mark==='lap'?'LAP '+d.lap+' · '+fmt(event.lapTimes.at(-1)):'CP '+event.passed%4+' · '+fmt(time)
+  until=time+1.7
+  if(mark==='lap'){snap=true;resetSnow();clearSpray()}
  }
- if(s>=2400){
+ if(mark==='finish'){
  time=Math.round(time*1000)/1000
  driftSeconds=Math.round(driftSeconds*1000)/1000
  const record=!pb||time<pb.time
- if(record){pb={time,trace};$('best').textContent=fmt(time);save('frost-jolt1',pb)}
- const race=bots.length?{level:difficulties[level],rows:standings(bots,time)}:null
- const result=career.finish({time,drift:driftSeconds,impacts:d.crashId,race})
+ if(record){pb={time,trace};$('best').textContent=fmt(time);save(ghostKey(dry,laps),pb)}
+ const race=bots.length?{level:difficulties[level],rows:standings(bots,time,laps)}:null
+ const result=career.finish({time,drift:driftSeconds,impacts:d.crashId,race,lapTimes:event.lapTimes,splits:event.splits,longest:event.longest})
  show('finish')
  $('conditions').textContent=result.unlocks.length?'UNLOCKED  ·  '+result.unlocks.join(' + '):(result.dailyWon?'DAILY WON   ·   ':'')+driftSeconds.toFixed(1)+' S DRIFT   ·   '+d.crashId+' IMPACTS'
- $('title').textContent=fmt(time);$('tag').textContent=(time<=95?'GOLD':time<=120?'SILVER':'BRONZE')+(record?'  /  NEW BEST':'  /  FINISH')
+ $('title').textContent=fmt(time);$('tag').textContent=(time<=95*laps?'GOLD':time<=120*laps?'SILVER':'BRONZE')+(record?'  /  NEW BEST':'  /  FINISH')
  if(race)$('tag').textContent='P'+(race.rows.findIndex(r=>r.name==='YOU')+1)+' / 3   ·   '+$('tag').textContent
  $('go').textContent=race?'REMATCH  ❯❯':'RACE GHOST  ❯❯'
  }
@@ -304,7 +327,7 @@ function camera(dt){
  let pos=car.position.clone().add(V(-Math.sin(dir)*back,view===1?1.87:3.07,Math.cos(dir)*back))
  const aim=dir*.47+heading(s+5)*.53
  let target=car.position.clone().add(V(Math.sin(aim)*8,(view===1?.86:1.12)-8*grade(s),-Math.cos(aim)*8))
- cam.fov=57+v*.34
+ cam.fov=57+Math.min(26,v*.57)
  if(view===2){
  pos=car.localToWorld(V(0,1.33,-1.03));target=car.localToWorld(V(0,.84,-14));cam.fov=77
  }else if(view===3){
@@ -318,7 +341,7 @@ function camera(dt){
  cam.lookAt(target);snap=false
  crashPulse*=Math.exp(-dt*9)
  cam.rotateZ(sideHit*crashPulse*.032)
- cam.position.y+=Math.sin(time*72)*crashPulse*.05
+ cam.position.y+=Math.sin(time*72)*crashPulse*.05-d.landing*.12
  }
  cam.updateProjectionMatrix()
 }
@@ -329,8 +352,10 @@ function frame(now){
  if(mode==='run'){
  updateMeter(now);acc+=dt
  while(acc>=step&&mode==='run'){tick();acc-=step}
- const {s,v,rpm,gear}=d
- $('timer').textContent=fmt(time);$('bar').value=s
+ d.dry=dry;const {s,v,rpm,gear}=d
+ $('timer').textContent=fmt(time);$('bar').value=distance(d)
+ $('checkpoint').textContent='CP '+event.passed%4+'/4'+(laps>1?' · LAP '+((d.lap||0)+1)+'/3':'')
+ $('airtime').textContent=event.air>.1&&time<event.airUntil?'AIR '+event.air.toFixed(2)+' S':''
  navigate(d,bots,time<until?split:'',now)
  if(now>=nextHud){
  nextHud=now+50;raceHud()
@@ -340,10 +365,10 @@ function frame(now){
  }
  if(mode==='run'){mix(d);press(d)}
  const f=time*20,i=Math.floor(f),p=pb?.trace[i],q=pb?.trace[i+1]
- ghost.visible=mode==='run'&&!bots.length&&!!q&&Math.abs(p[0]-s)>2&&Math.abs(p[0]-s)<145
+ ghost.visible=mode==='run'&&!bots.length&&!!q&&(p[3]||0)===(d.lap||0)&&p[3]===q[3]&&Math.abs(p[0]-s)>2&&Math.abs(p[0]-s)<145
  if(ghost.visible){
  const [gs,gx,gy]=p.map((n,j)=>n+(q[j]-n)*(f-i))
- ghost.position.copy(point(gs,gx,.06));ghost.rotation.set(-grade(gs),-gy,0,'YXZ')
+ ghost.position.copy(point(gs,gx,.06+(p[4]||0)));ghost.rotation.set(-grade(gs),-gy,0,'YXZ')
  }
  }
  if(mode==='garage'){car.position.set(0,.012,0);car.rotation.set(0,0,0)}
@@ -351,7 +376,7 @@ function frame(now){
  const at=locations[viewIndex]
  car.position.copy(point(at,0,.012));car.rotation.set(-grade(at),-heading(at),0,'YXZ')
  }else{
- car.position.copy(point(d.s,d.x,.012));car.rotation.set(-grade(d.s),-d.yaw,0,'YXZ')
+ car.position.copy(point(d.s,d.x,.012+d.height));car.rotation.set(-grade(d.s)+d.pitch,-d.yaw,0,'YXZ')
  }
  if(mode==='run'){animateCar(d,dt)}else if(mode==='garage'){animateCar({...d,fire:0,roll:0,load:0,braking:false,steer:0,wheels:[0,0,0,0]},0)}
  camera(dt)

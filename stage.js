@@ -3,8 +3,9 @@ import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import url from './winter.hdr?url&inline'
-import {heading,grade,surface,clamp} from './physics.mjs'
-import {powder,normalMap} from './snow.js'
+import {jumps} from './road-profile.mjs'
+import {heading,grade,surface,clamp,setSurfaceMode} from './physics.mjs'
+import {powder,normalMap,summerGround} from './snow.js'
 import {makePost} from './post.js'
 export const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.16,1500)
 const renderer=new T.WebGLRenderer({powerPreference:'high-performance'})
@@ -138,6 +139,7 @@ for(let start=-30;start<2440;){
  }
  }
  const tile=mesh(geom(p,uv,idx),kind?bank:surface(start)==='ice'?ice:road)
+ tile.userData.winter=tile.material
  tile.userData.bounds=new T.Box3().setFromObject(tile);terrain.push(tile)
  }
  start=end
@@ -178,6 +180,17 @@ for(let s=-28;s<2442;s+=2){
 for(let s of [600,1200,1800,2400]){
  for(let k of [-1,1])add(cube,0xff4710,point(s,5.6*k,3),.5,6,.5)
  for(let j=-11;j<=11;j++)for(let r=0;r<2;r++)add(cube,(r+j)%2?0x102438:0xffffff,point(s,j*.5,5.4+r*.5),.51,.5,.55,heading(s))
+}
+// Paired orange chevrons before each takeoff.
+for(const jump of jumps)for(const k of [-1,1]){
+ for(const back of [5,9,13]){
+  const s=jump-back
+  add(cube,0xff6610,point(s,k*5.52,1.06),.13,1.8,.13,heading(s))
+  for(const side of [-1,1]){
+   const p=point(s,k*5.52+side*.23,1.78)
+   add(cube,0xfff1b2,p,.14,.13,.68,heading(s)+side*Math.PI/2,-.77)
+  }
+ }
 }
 const treeSeed=seed
 const midPine=spruce(6,6),farPine=spruce(3,5)
@@ -346,4 +359,26 @@ export function showRoom(car){
   workshop.add(car);previousHDR=null
  }
  post.draw(0,workshop)
+}
+
+let summer
+const stone=new T.MeshStandardMaterial({flatShading:true})
+for(const {group} of groups)for(const mesh of group.children)if(mesh.geometry===rock)mesh.material=stone
+export function setStageDry(dry){
+ setSurfaceMode(dry)
+ if(dry)summer??=summerGround()
+ for(const tile of terrain){
+  const winter=tile.userData.winter
+  tile.material=dry?(winter===bank?summer.grass:summer.asphalt):winter
+ }
+ snow.visible=!dry
+ treeMat.color.setHex(dry?0x548033:0xffffff)
+ proxyMat.color.copy(treeMat.color)
+ stone.color.setHex(dry?0x9e8d70:0xffffff)
+ peakMaterial.color.setHex(dry?0x8b9d7a:0xffffff)
+ floor.material.color.setHex(dry?0x4d5239:0xb4c7dd)
+ scene.fog.color.setHex(dry?0xbcd8e1:0xb2cde4)
+ sun.color.setHex(dry?0xffedbf:0xffe4c7)
+ sun.intensity=dry?2.82:2.3
+ previousHDR=null;lastLake=-1;shadowTime=1
 }

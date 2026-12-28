@@ -5,7 +5,9 @@ module.exports=async function leaderboard(req,res){
  const url=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL
  const token=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN
  if(!url||!url.startsWith('https://')||!token)return res.status(503).json({error:'Offline'})
- const key='oversteer:frostpeak:public:v1'
+ const route=req.query?.route||'snow-1'
+ if(!['snow-1','snow-3','dry-1','dry-3'].includes(route))return res.status(400).json({error:'Unknown event'})
+ const key='oversteer:frostpeak:public:v1'+(route==='snow-1'?'':':'+route)
  const commands=[]
  if(req.method==='POST'){
   if(!req.headers['content-type']?.startsWith('application/json'))return res.status(400).json({error:'Expected JSON'})

@@ -89,18 +89,18 @@ function drawMap(d,bots){
  line(from,metre,'#7e97ad',expanded?4:7)
  line(metre,to,orange,expanded?4:7)
  if(expanded){
-  label('FROSTPEAK  /  2.40 KM',114,26,14)
+  label((d.dry?'PINECREST':'FROSTPEAK')+' / 2.40 KM',114,26,14)
   label('M  ·  CLOSE',650,26,13)
   label('START',43,140)
   label('FINISH',677,y(road[2400])+30)
-  label('ICE',x(road[890]),y(road[890])-24,11,'#84ddff')
+  label(d.dry?'LAKE':'ICE',x(road[890]),y(road[890])-24,11,'#84ddff')
   label(Math.max(0,2400-metre)+' M REMAINING',360,184,13)
  }
  for(const m of [600,1200,1800]){
   if(m<from||m>to)continue
   const p=road[m]
   disk(x(p),y(p),5,white,dark,2)
-  if(expanded)label('S'+m/600,x(p),y(p)+24)
+  if(expanded)label('CP'+m/600,x(p),y(p)+24)
  }
  if(to===2400){
   const fx=x(road[2400]),fy=y(road[2400])
@@ -138,7 +138,7 @@ export function navigate(d,bots,split,now){
  const text=distance?distance+' M':'NOW'
  $('metres').textContent=text
  $('guidance').classList.toggle('active',distance===0)
- $('ice').hidden=d.s<788||d.s>=990
+ $('ice').hidden=d.dry||d.s<788||d.s>=990
  $('split').textContent=split
  if(now-previous>=33||previous<0){drawMap(d,bots);previous=now}
 }

@@ -50,7 +50,7 @@ export function spray(dt,d,type=surface(d.s)){
  cam.updateMatrixWorld();clip.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  const slip=Math.abs(d.yaw-d.travel)*d.v,smoke=type==='asphalt'
  const strength=Math.min(1,.055+d.slide*.62+slip*.12+(Math.abs(d.x)>4.7?.5:0))
- let spawn=dt*(70+strength*510)
+ let spawn=d.airborne?0:dt*(70+strength*510)
  for(let i=0;i<n;i++){
  const a=list[i],k=i%2?1:-1
  a.life-=dt
