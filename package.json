@@ -10,6 +10,7 @@
     "verify": "node verify.mjs && node graphics.test.mjs && node audio-browser.test.mjs && node showroom.test.mjs && node phase3.test.mjs",
     "models": "node model-parts.mjs",
     "test:duel": "node multiplayer.test.mjs",
+    "test:radio": "node radio.test.mjs",
     "test:mobile": "node mobile.test.mjs",
     "preview": "vite preview"
   },
@@ -18,6 +19,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "howler": "2.2.4",
     "jolt-physics": "^1.1.2",
     "peerjs": "^1.5.5",
     "playwright": "^1.66.1",

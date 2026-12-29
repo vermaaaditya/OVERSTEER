@@ -1,4 +1,4 @@
-import musicUrl from './alpine.mp3?inline'
+import {createRadio} from './radio.js'
 import {section} from './road-profile.mjs'
 import {motionEffects} from './motion.js'
 import {distance,newEvent,advanceEvent,recover,courseName,eventKey} from './race.mjs'
@@ -100,26 +100,7 @@ $('checkpoint').onclick=()=>{
 }
 document.body.classList.toggle('freeDrive',endless)
 $('nitro').hidden=endless
-const music=endless?new Audio():null
-let musicOn=read('alpine-radio','on')==='on'
-function radio(){
- if(!music)return
- const b=$('radio')
- b.textContent='♫ HOUSE  ·  '+(musicOn?'ON':'OFF')
- b.setAttribute('aria-pressed',String(musicOn))
- if(mode!=='run'||!musicOn){music.pause();return}
- if(!music.src)music.src=musicUrl
- music.loop=true;music.volume=.21
- music.play().catch(()=>{if(mode==='run'&&musicOn)b.textContent='♫ PLAY HOUSE'})
-}
-if(music){
- $('radio').hidden=false
- $('radio').onclick=()=>{
-  musicOn=music.paused||!musicOn
-  save('alpine-radio',musicOn?'on':'off')
-  radio();$('radio').blur()
- }
-}
+const radio=createRadio(endless)
 $('bar').hidden=endless
 opponents.querySelector('[value="4"]').disabled=endless||dry||circuit&&laps!==2
 $('roomTrack').textContent=title+' / '+(circuit?'2 LAPS':'SPRINT')
@@ -295,7 +276,7 @@ updateGarage();chooseEvent();reflectSetup()
 function show(state){
  $('menu').classList.toggle('resultsView',state==='finish')
  $('podium').hidden=state!=='finish'
- mode=state;radio();keys.clear();releaseTouch()
+ mode=state;keys.clear();releaseTouch()
  $('ticker').hidden=state!=='menu'
  $('pause').textContent=duel.active?'EXIT':'❚❚'
  $('after').hidden=duel.active||state!=='finish'
@@ -308,6 +289,7 @@ function show(state){
  if(state==='menu')chooseEvent()
  $('dailyline').textContent=career.dailySummary()
  ;(state==='run'?$('hud'):document.querySelector('header')).append(gfx)
+ radio.state(state)
  resetMeter()
  $('menu').hidden=state==='run'||state==='garage'
  $('shade').hidden=state==='run'
@@ -362,7 +344,7 @@ onkeydown=e=>{
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
  if(e.code==='KeyB'||e.code==='ShiftLeft')return boost()
- if(endless&&e.code==='KeyN'&&!e.repeat&&mode==='run')return $('radio').click()
+ if(mode==='run'&&radio.key(e.code))return
  if(e.code==='KeyM'&&mode==='run')return $('stageMap').click()
  if(e.code==='KeyC'&&mode==='run')return $('camera').click()
  if(e.code==='Escape')return mode==='paused'?start():pause()

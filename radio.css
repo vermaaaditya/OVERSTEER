@@ -1,0 +1,64 @@
+#menu #radio,#hud #radio,#radioPanel button{
+ background:#14283eba;border:1px solid #bceaff36;color:#fff;border-radius:9px;
+ font:800 12px Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em;
+ transform:none;pointer-events:auto;padding:10px;touch-action:manipulation
+}
+#menu #radio{margin-left:auto;margin-right:10px;max-width:28vw}
+#hud #radio{position:absolute;right:0;top:146px;max-width:145px}
+#radioPanel{color:#f6fcff;background:linear-gradient(135deg,#14273bee,#06101ddd);
+ border:1px solid #bfe7ff55;border-radius:23px;padding:22px;backdrop-filter:blur(22px) saturate(140%);
+ box-shadow:0 28px 85px #0009;width:min(92vw,540px);max-height:92dvh;overflow:auto;
+ touch-action:pan-y;box-sizing:border-box;margin:auto}
+#radioPanel::backdrop{background:#040d1d88}
+#radioPanel .dial,#radioPanel label,#transport,#songs>div{display:flex;align-items:center;gap:7px;justify-content:space-between}
+#radioHeading{font:italic 1000 21px Arial;letter-spacing:-.04em}
+#radioPanel #radioClose{font-size:22px;padding:4px 11px}
+#stations{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:16px 0}
+#radioPanel #stations button{display:flex;align-items:center;text-align:left;gap:9px;padding:6px;min-height:56px}
+#stations small,#nowPlaying small{display:block;font:700 10px monospace;letter-spacing:.02em;color:#b9d5e7;margin-top:3px}
+#stations svg,#nowPlaying svg{background:linear-gradient(145deg,#385169,#060d1c);border-radius:6px;flex:none;width:45px;height:45px;fill:currentColor}
+#radioPanel button[aria-pressed=true]{border-color:var(--tint);box-shadow:inset 0 0 24px color-mix(in srgb,var(--tint) 18%, transparent);color:var(--tint)}
+#radioPanel button:hover,#menu #radio:hover,#hud #radio:hover{background:#37536d}
+#radioPanel button:disabled{opacity:.4}
+#radioTitle,#songs button,#nowPlaying b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#radioTitle{font:italic 900 19px Arial;color:var(--tint)}
+#radioPanel #radioImport{flex:none}
+#songs{max-height:115px;overflow:auto;margin:8px 0}
+#radioPanel #songs button:first-child{flex:1;text-align:left;text-transform:none}
+#radioPanel #songs button{background:none;border:0;font-weight:600}
+#transport button,#radioPanel input[type=range]{flex:1;min-width:0;accent-color:var(--tint)}
+#radioPanel label{margin-top:16px}
+.dialHint,#radioStatus{color:#bad0de;font:12px/1.5 Arial;margin-top:8px}
+#radioStatus{color:#ffc18f}
+#nowPlaying{position:fixed;bottom:20%;right:5%;z-index:5;background:#061323df;pointer-events:none;border-radius:10px;padding:8px;max-width:min(300px,45vw);backdrop-filter:blur(12px)}
+#nowPlaying:not([hidden]){display:flex;align-items:center;gap:10px;animation:radio-in 3.6s both}
+#nowPlaying div{min-width:0}
+#nowPlaying b{display:block;font:italic 900 16px Arial;color:white}
+@keyframes radio-in{0%,100%{opacity:0;transform:translateX(15px)}9%,85%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#nowPlaying:not([hidden]){animation:none}}
+@media(max-width:700px),(max-height:520px){
+ #menu #radio,#hud #radio{font-size:10px;padding:8px 5px;margin-right:3px}
+ #hud #radio{top:110px;max-width:90px}
+ #radioPanel{padding:12px}
+ #radioPanel button{font-size:10px;padding:8px 4px}
+ #stations svg{width:32px;height:32px}
+ #nowPlaying{bottom:38%;right:3%;max-width:32vw}
+ #nowPlaying b{font-size:12px}
+ #nowPlaying svg{width:26px;height:26px}
+}
+@media(pointer:coarse){
+ #hud #radio{top:53px;max-width:105px}
+ #nowPlaying{bottom:auto;top:32%;right:3%}
+}
+@media(max-width:420px){#menu #radio{max-width:20vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+@media(min-width:650px) and (max-height:540px){
+ #radioPanel[open]{display:grid;width:min(96vw,820px);grid-template-columns:1.15fr 1fr;column-gap:15px;align-items:center}
+ #radioPanel .dial:first-child,#radioStatus,.dialHint{grid-column:1/-1}
+ #stations{grid-row:2/6;grid-column:1;margin:10px 0}
+ #stations svg{width:32px;height:32px}
+ #radioPanel #stations button{font-size:10px;min-height:50px}
+ #radioPanel label,#radioStatus{margin-top:4px}
+ #radioPanel #transport button{padding-inline:3px;font-size:10px}
+ #songs{max-height:72px;margin:0}
+}
