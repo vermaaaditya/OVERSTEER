@@ -101,6 +101,15 @@ $('checkpoint').onclick=()=>{
 document.body.classList.toggle('freeDrive',endless)
 $('nitro').hidden=endless
 const radio=createRadio(endless)
+let nightStart=endless&&read('night-start',false)
+function departure(){
+ $('departure').textContent=nightStart?'☾  NIGHT':'☀  DAY'
+ $('departure').setAttribute('aria-pressed',String(!!nightStart))
+}
+if(endless){
+ departure()
+ $('departure').onclick=()=>{nightStart=!nightStart;save('night-start',nightStart);departure();$('departure').blur()}
+}
 $('bar').hidden=endless
 opponents.querySelector('[value="4"]').disabled=endless||dry||circuit&&laps!==2
 $('roomTrack').textContent=title+' / '+(circuit?'2 LAPS':'SPRINT')
@@ -452,12 +461,12 @@ function camera(dt){
  const reveal=moving&&!shop&&mode==='menu'?Math.exp(-introTime*1.6):0
  const a=shop?angle*Math.PI/180:mode==='menu'?menuAngle+(moving&&autoOrbit?.23*Math.sin(introTime*.23):0)+.58*reveal:-.73
  if(mode==='finish'){
-  const t=moving?1-Math.exp(-introTime*.83):1
-  const a=-heading(0)-.76-1.62*(1-t)-.13*Math.sin(moving?introTime*.46:0)
+  const t=moving?1-Math.exp(-introTime*.59):1
+  const a=car.rotation.y-2.48+1.93*(1-t)+.34*Math.sin(moving?introTime*.49:0)
   const center=car.position.clone(),offset=V(Math.sin(a),0,Math.cos(a))
-  cam.position.copy(center).addScaledVector(offset,9.7-1.15*t)
-  cam.position.y+=1.32+2.55*(1-t)
-  const target=portrait?V(0,3.2,0):V(-offset.z*2.18,.91,offset.x*2.18)
+  cam.position.copy(center).addScaledVector(offset,7.6+1.25*t)
+  cam.position.y+=.86+1.32*t
+  const target=portrait?V(0,3.2,0):V(-offset.z*2.45*t,.86,offset.x*2.45*t)
   cam.lookAt(center.add(target))
   cam.fov=portrait?Math.max(57,2*Math.atan(.38/cam.aspect)*180/Math.PI):Math.max(38,70/cam.aspect)
   cam.updateProjectionMatrix();return
@@ -544,7 +553,16 @@ function frame(now){
  }
  }
  if(mode==='garage'){car.position.set(0,.012,0);car.rotation.set(0,0,0)}
- else if(mode==='menu'||mode==='finish'){
+ else if(mode==='finish'){
+  // Coast beyond the actual timing line without advancing the race or replay.
+  const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  const ease=moving?Math.exp(-introTime*1.45):0
+  const speed=Math.min(19,d.v),at=d.s+speed*(1-ease)/1.45
+  car.position.copy(point(at,d.x*ease,.012))
+  const drift=heading(d.s)-d.yaw
+  car.rotation.set(-grade(at),-heading(at)+Math.atan2(Math.sin(drift),Math.cos(drift))*ease,0,'YXZ')
+  animateCar({...d,s:at,v:speed*ease,braking:ease>.04,boost:0,fire:0,slide:0,impact:0,roll:0,load:0,wheels:[0,0,0,0]},dt)
+ }else if(mode==='menu'){
  const at=0
  car.position.copy(point(at,0,.012));car.rotation.set(-grade(at),-heading(at),0,'YXZ')
  }else{
@@ -557,7 +575,7 @@ function frame(now){
  if(mode==='garage')showRoom(car)
  else{
   if(mode==='run')spray(dt,d)
-  render(dt,(mode==='menu'||mode==='finish')?{s:0,v:0,slide:0,yaw:0,travel:0}:d,car)
+  render(dt,mode==='menu'?{s:0,v:0,slide:0,yaw:0,travel:0}:mode==='finish'?{...d,v:0}:d,car,time,nightStart)
  }
  requestAnimationFrame(frame)
 }

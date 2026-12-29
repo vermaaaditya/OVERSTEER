@@ -1,3 +1,4 @@
+import {weather} from './weather.js'
 import {circuit,lap,endless,routeSeed} from './course.mjs'
 import {serviceBay} from './service-bay.js'
 import * as T from 'three'
@@ -49,7 +50,8 @@ new HDRLoader().load(url,t=>{
  t.mapping=T.EquirectangularReflectionMapping
  scene.background=scene.environment=t;scene.backgroundIntensity=circuit?.49:.88;scene.environmentIntensity=.42
 })
-scene.add(new T.HemisphereLight(0xd0e6ff,0x8796ae,.78))
+const skyLight=new T.HemisphereLight(0xd0e6ff,0x8796ae,.78)
+scene.add(skyLight)
 const sun=new T.DirectionalLight(circuit?0xffb17a:0xffe4c7,2.3)
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
 Object.assign(sun.shadow.camera,{left:-37,right:37,bottom:-37,top:37,near:1,far:195})
@@ -427,15 +429,21 @@ for(let i=0;i<60;i++){
 const flakes=new Float32Array(6300)
 for(let i=0;i<flakes.length;i++)flakes[i]=rand()*48-24
 const snow=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
- uniforms:{clock:{value:0}},transparent:true,depthWrite:false,
- vertexShader:`uniform float clock;
+ uniforms:{clock:{value:0},rain:{value:0},wind:{value:0},light:{value:1}},transparent:true,depthWrite:false,
+ vertexShader:`uniform float clock,rain,wind;
  void main(){
-  vec3 p=mod(position-vec3(0.,clock*2.,0.)-cameraPosition+24.,48.)-24.;
+  float span=48.-rain*17.;
+  vec3 p=mod(position*(span/48.)-vec3(wind,clock*(2.+rain*17.),0.)-cameraPosition+.5*span,span)-.5*span;
   vec4 v=vec4(mat3(viewMatrix)*p,1.);
   gl_Position=projectionMatrix*v;
-  gl_PointSize=clamp(14./max(.1,-v.z),1.,10.);
+  gl_PointSize=clamp((14.+rain*76.)/max(.1,-v.z),1.,10.+rain*20.);
  }`,
- fragmentShader:`void main(){gl_FragColor=vec4(1.,1.,1.,.76);}`
+ fragmentShader:`uniform float rain,light;
+ void main(){
+  vec2 uv=gl_PointCoord-.5;
+  float a=rain>.5?(1.-smoothstep(.035,.115,abs(uv.x+uv.y*.13)))*.44:.76;
+  gl_FragColor=vec4(vec3(light),a);
+ }`
 }))
 snow.geometry.setAttribute('position',new T.BufferAttribute(flakes,3))
 snow.frustumCulled=false;scene.add(snow)
@@ -456,12 +464,14 @@ lake.onBeforeRender=function(...args){
  lastLake=elapsed
  lakeUpdate.apply(this,args)
 }
-export function render(dt,d,car){
+const updateWeather=endless?weather(scene,skyLight,sun,offset,routeSeed):null
+export function render(dt,d,car,seconds=0,nightStart=false){
  if(endless){streamRoad(d.s);valleyLight(d.s)}
  for(const rotor of rotors)rotor.rotation.z+=dt*.42
  elapsed+=dt;probeTime+=dt;shadowTime+=dt
  const pos=car.position
  cam.updateMatrixWorld()
+ if(endless)updateWeather(seconds,nightStart,cam,car,snow,quality,dryStage?summer?.asphalt:null)
  view.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  peaks.position.copy(pos)
  lake.visible=!endless&&!circuit&&d.s>620&&d.s<1170&&cam.position.y>lakeY
@@ -488,10 +498,10 @@ export function render(dt,d,car){
   sun.position.copy(sun.target.position).add(offset)
   shadowTime=0
  }
- snow.material.uniforms.clock.value=elapsed
+ if(!endless)snow.material.uniforms.clock.value=elapsed
  const moved=lastProbe.distanceToSquared(pos)
  const sliding=d.slide>.06||Math.abs(d.yaw-d.travel)>.1
- if(previousHDR!==scene.background||moved>1600||(moved>25&&probeTime>quality.probe*(sliding?1.75:1))){
+ if(previousHDR!==scene.background||(endless&&probeTime>quality.probe&&Math.abs(scene.backgroundIntensity-proxy.backgroundIntensity)>.05)||moved>1600||(moved>25&&probeTime>quality.probe*(sliding?1.75:1))){
   previousHDR=proxy.background=scene.background;proxy.backgroundIntensity=scene.backgroundIntensity
   floor.position.copy(pos)
   mirror.position.copy(pos);mirror.position.y+=1.2

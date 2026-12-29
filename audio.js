@@ -1,3 +1,8 @@
+let fxBus,fxLevel=1
+export function setEffectsVolume(value){
+ fxLevel=Math.min(1,Math.max(0,value))
+ if(fxBus)set(fxBus.gain,fxLevel,.015)
+}
 let windGain,windFilter
 let impactGain,scrapeGain,hitId=0
 let ctx,master,rumble,whine,hiss,noise,filter,intake,boost,tire,burst,previous=0
@@ -12,7 +17,7 @@ function prepare(){
  loadEffects()
  const gain=(node,v=0)=>{const g=ctx.createGain();g.gain.value=v;node.connect(g);return g}
  const band=(type,f,q)=>{const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b}
- const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.connect(ctx.destination)
+ const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;fxBus=ctx.createGain();fxBus.gain.value=fxLevel;comp.connect(fxBus);fxBus.connect(ctx.destination)
  master=ctx.createGain();master.gain.value=0;master.connect(comp)
  installMotor()
  const osc=(type)=>{const a=ctx.createOscillator();a.type=type;a.start();return a}

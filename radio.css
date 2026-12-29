@@ -62,3 +62,10 @@
  #radioPanel #transport button{padding-inline:3px;font-size:10px}
  #songs{max-height:72px;margin:0}
 }
+
+#radioPanel #mixer>div{display:grid;grid-template-columns:52px minmax(0,1fr) 42px 48px;align-items:center;gap:6px;margin-top:5px}
+#radioPanel #mixer label{margin:0;font-size:11px}
+#mixer output{text-align:right;font:700 12px monospace}
+#radioPanel #mixer button{padding:7px 3px}
+#mixer input{width:100%;margin:0}
+@media(min-width:650px) and (max-height:540px){#radioPanel #songs{max-height:60px}}

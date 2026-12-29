@@ -10,6 +10,7 @@
     "verify": "node verify.mjs && node graphics.test.mjs && node audio-browser.test.mjs && node showroom.test.mjs && node phase3.test.mjs",
     "models": "node model-parts.mjs",
     "test:duel": "node multiplayer.test.mjs",
+    "test:weather": "node weather.test.mjs",
     "test:radio": "node radio.test.mjs",
     "test:mobile": "node mobile.test.mjs",
     "preview": "vite preview"

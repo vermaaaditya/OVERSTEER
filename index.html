@@ -294,7 +294,7 @@ window.addEventListener('error',function(){
 <div class="choices" id="lengths" role="group" aria-label="Race length"><button data-format="sprint">SPRINT</button><button data-format="endless">ENDLESS</button></div>
 </div><div id="podium" hidden><div id="venue"></div><div id="headline"></div></div><label id="tag" hidden>01 &nbsp; / &nbsp; ALPINE TIME TRIAL</label><h1 id="title">FROSTPEAK</h1>
 <small id="conditions">2.40 KM &nbsp; • &nbsp; PACKED SNOW &nbsp; • &nbsp; −8°C</small>
-<div id="raceChoices"><small id="rivalCaption"></small><div class="choices" id="raceTypes" role="group" aria-label="Rivals"><button data-rival="0">Solo</button><button data-rival="1">Rookie</button><button data-rival="2">Club</button><button data-rival="3">Expert</button><button data-rival="4">1v1</button></div></div><section><span><small>CAR</small><b id="ride">R4 TURBO</b></span><span><small>GOLD</small><b id="gold">1:35.000</b></span><span><small>BEST</small><b id="best">–:––.–––</b></span></section>
+<div id="raceChoices"><small id="rivalCaption"></small><div class="choices" id="raceTypes" role="group" aria-label="Rivals"><button data-rival="0">Solo</button><button data-rival="1">Rookie</button><button data-rival="2">Club</button><button data-rival="3">Expert</button><button data-rival="4">1v1</button></div></div><section><span><small>CAR</small><b id="ride">R4 TURBO</b></span><span><small>GOLD</small><b id="gold">1:35.000</b></span><span><small>BEST</small><b id="best">–:––.–––</b></span><button id="departure" aria-label="Start at night"></button></section>
 <div class="actions"><button id="go">START STAGE &nbsp; ❯❯</button><button class="secondary" id="openGarage">GARAGE</button></div>
 <nav id="activity"><button id="daily"><small>DAILY CHALLENGE &nbsp; ↗</small><span id="dailyline"></span></button><button id="scores">LEADERBOARD ↗</button></nav>
 <nav id="after" hidden><button id="results">RUN DETAILS</button><button id="shareRun">SHARE RUN ↗</button></nav>
@@ -320,13 +320,16 @@ window.addEventListener('error',function(){
 <button hidden id="radio" aria-label="Radio"></button>
 <aside hidden id="nowPlaying" role="status"></aside>
 <dialog id="radioPanel" aria-labelledby="radioHeading">
- <div class="dial"><b id="radioHeading">OVERSTEER / RADIO</b><button id="radioClose" aria-label="Close radio">×</button></div>
+ <div class="dial"><b id="radioHeading">RADIO / MIXER</b><button id="radioClose" aria-label="Close radio">×</button></div>
  <div id="stations"></div>
  <div class="dial"><strong id="radioTitle"></strong><button id="radioImport">＋ Add music</button></div>
  <input type="file" id="radioFiles" accept="audio/*" multiple hidden>
  <div id="songs"></div>
- <div id="transport"><button id="radioBack" aria-label="Previous track">❮</button><button id="radioToggle">Off</button><button id="radioNext" aria-label="Next track">❯</button><button id="radioShuffle">Shuffle</button><button id="radioRepeat">Repeat</button></div>
- <label for="radioVolume">MUSIC <input type="range" id="radioVolume" min="0" max="100"><output id="radioGain"></output></label>
+ <div id="transport"><button id="radioBack" aria-label="Previous track">❮</button><button id="radioNext" aria-label="Next track">❯</button><button id="radioShuffle">Shuffle</button><button id="radioRepeat">Repeat</button></div>
+ <div id="mixer">
+  <div><label for="radioVolume">MUSIC</label><input type="range" id="radioVolume" min="0" max="100"><output id="radioGain"></output><button id="radioToggle" aria-label="Music"></button></div>
+  <div><label for="fxVolume">SFX</label><input type="range" id="fxVolume" min="0" max="100"><output id="fxGain"></output><button id="fxToggle" aria-label="Sound effects"></button></div>
+ </div>
  <div id="radioStatus" role="status"></div>
  <div class="dialHint">Tap ♫ to switch stations while driving · T station · N mute · [ ] tracks</div>
 </dialog>

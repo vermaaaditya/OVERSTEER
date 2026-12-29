@@ -1,3 +1,4 @@
+import {setEffectsVolume} from './audio.js'
 import {Howl,Howler} from 'howler'
 import {library} from './radio-library.js'
 import css from './radio.css?inline'
@@ -42,13 +43,14 @@ export function createRadio(endless){
  let station=Number.isInteger(prefs.station)&&stations[prefs.station]?prefs.station:initial
  let index=Number.isInteger(prefs.index)?prefs.index:0
  let volume=Number.isFinite(prefs.volume)?Math.max(0,Math.min(1,prefs.volume)):.21
+ let fx=Number.isFinite(prefs.fx)?Math.max(0,Math.min(1,prefs.fx)):1,fxOn=prefs.fxOn!==false
  let repeat=!!prefs.repeat,shuffle=!!prefs.shuffle,previous=prefs.previous>=0&&prefs.previous<5?prefs.previous:0
  let lastIndex=Number.isInteger(prefs.lastIndex)?prefs.lastIndex:0
  let mode='menu',current=null,warm=null,paused=false,timer,libraryReady=false
  const list=()=>stations[station][3]
  const personal=stations[4][3]
  function save(){
-  try{localStorage.setItem(key,JSON.stringify({station,index,volume,shuffle,repeat,previous,lastIndex}))}catch{}
+  try{localStorage.setItem(key,JSON.stringify({station,index,volume,fx,fxOn,shuffle,repeat,previous,lastIndex}))}catch{}
  }
  function message(text){$('radioStatus').textContent=text}
  function dispose(entry){
@@ -148,7 +150,8 @@ export function createRadio(endless){
   panel.style.setProperty('--tint',stations[station][2])
   for(const [i,b] of [...$('stations').children].entries())b.setAttribute('aria-pressed',String(i===station))
   $('radioTitle').textContent=list()[index]?.title||stations[station][0]
-  $('radioToggle').textContent=station===5?'On':paused?'Play':'Off'
+  $('radioToggle').textContent=station===5?'Off':paused?'Play':'On'
+  $('radioToggle').setAttribute('aria-pressed',String(station!==5&&!paused))
   $('radioBack').disabled=$('radioNext').disabled=list().length<2
   $('radioShuffle').setAttribute('aria-pressed',String(shuffle))
   $('radioRepeat').setAttribute('aria-pressed',String(repeat))
@@ -216,6 +219,16 @@ export function createRadio(endless){
   volume=Number(e.target.value)/100
   current?.sound.volume(volume);save();$('radioGain').textContent=e.target.value+'%'
  }
+ function effects(){
+  $('fxToggle').textContent=fxOn?'On':'Off'
+  $('fxToggle').setAttribute('aria-pressed',String(fxOn))
+  $('fxVolume').value=Math.round(fx*100)
+  $('fxGain').textContent=Math.round(fx*100)+'%'
+  setEffectsVolume(fxOn?fx:0)
+ }
+ effects()
+ $('fxToggle').onclick=()=>{fxOn=!fxOn;effects();save()}
+ $('fxVolume').oninput=e=>{fx=Number(e.target.value)/100;effects();save()}
  $('radioClose').onclick=()=>panel.close()
  button.onclick=()=>{button.blur();if(mode==='run')cycle();else panel.showModal()}
  // Keep just the current track and one upcoming built-in song in memory.

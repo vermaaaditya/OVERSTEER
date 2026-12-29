@@ -11,13 +11,15 @@ try{
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.route('**/main.js*',async route=>{
-  const res=await route.fetch(); await route.fulfill({response:res,body:(await res.text())+'\nwindow.launch=(seconds,beaten)=>{start();waiting=false;d.s=2400;time=seconds;event.passed=3;for(const b of bots.slice(0,beaten)){b.finish=seconds-1;b.s=2400}tick()}'})
+  const res=await route.fetch(); await route.fulfill({response:res,body:(await res.text())+'\nwindow.finishPose=()=>[car.position.distanceTo(point(2400)),cam.position.clone().sub(car.position).x];window.launch=(seconds,beaten)=>{start();waiting=false;d.s=2400;d.v=31;d.yaw=d.travel=heading(d.s);time=seconds;event.passed=3;for(const b of bots.slice(0,beaten)){b.finish=seconds-1;b.s=2400}tick()}'})
  })
  await p.goto(vite.resolvedUrls.local[0],{timeout:90000})
  await p.waitForSelector('.ready',{state:'attached',timeout:90000})
  await p.waitForTimeout(900)
  await p.evaluate(()=>window.launch(89,0))
- await p.waitForSelector('#headline');await p.waitForTimeout(3300)
+ await p.waitForSelector('#headline');const first=await p.evaluate(()=>window.finishPose());await p.waitForTimeout(3300)
+ const last=await p.evaluate(()=>window.finishPose())
+ assert.ok(last[0]>6&&last[0]<20&&Math.abs(last[1]-first[1])>.1,'coast beyond finish and orbit')
  await p.screenshot({path:'test-output/victory.jpg'})
  assert.equal(await p.innerText('#headline'),'VICTORY')
  await p.click('#home')

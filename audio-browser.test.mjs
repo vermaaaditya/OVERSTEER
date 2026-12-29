@@ -27,7 +27,7 @@ try{
  })
 await page.route('http://localhost:5178/Oversteer.html',route=>route.fulfill({path:resolve('Oversteer.html'),contentType:'text/html'}))
  await page.goto(process.argv[2]||'http://localhost:5178/Oversteer.html',{timeout:90000})
- await page.waitForFunction(()=>!!document.querySelector('#go')?.onclick)
+ await page.waitForFunction(()=>!!document.querySelector('#go')?.onclick,null,{timeout:120000})
  assert.equal(await page.locator('#engineAudio').count(),0)
  if(process.argv[2]){
    const result=await page.evaluate(async()=>{

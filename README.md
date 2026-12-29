@@ -106,3 +106,9 @@ The R4 chassis, wheel arches, bonnet, canopy, wing endplates and optional Glacie
 ## Sound effects
 
 [Interface Sounds 1.0 by Kenney](https://opengameart.org/content/interface-sounds), CC0. The pickup, boost and split cues use confirmation_001, maximize_004 and tick_002 converted to mono WAV. See sounds/LICENSE.txt.
+
+## Endless weather and audio
+
+Use the Day or Night button on an Endless stage to choose a starting time. A full day takes six minutes of driving. The weather brings mist, snow on Frostpeak and rain on Pinecrest. Headlights switch on automatically. Weather changes visibility and road appearance while preserving handling.
+
+Open the radio from the menu or pause screen to adjust Music and SFX independently. SFX includes engine, tyres, impacts and race cues. The settings are saved in this browser.
