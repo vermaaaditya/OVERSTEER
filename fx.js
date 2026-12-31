@@ -18,7 +18,7 @@ const cloud=new T.Points(g,new T.ShaderMaterial({
  void main(){
  vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;
  float a=pow(1.-r,1.9);
- if(alpha.y>.5){
+ if(alpha.y>.5&&alpha.y<1.5){
  // Integrate density through the spherical smoke puff.
  float len=sqrt(1.-r);float od=0.;
  for(int j=0;j<7;j++){
@@ -27,20 +27,29 @@ const cloud=new T.Points(g,new T.ShaderMaterial({
  }
  a=1.-exp(-od*len*.52);
  }
- gl_FragColor=vec4(mix(vec3(.82,.91,1.),vec3(.37,.38,.4),alpha.y),alpha.x*a);
+ vec3 tint=alpha.y<.5?vec3(.82,.91,1.):alpha.y<1.5?vec3(.37,.38,.4):
+           alpha.y<2.5?vec3(.143,.071,.035):vec3(.56,.84,.89);
+ if(alpha.y>1.5&&alpha.y<2.5)a=1.-smoothstep(.48,1.,r);
+ gl_FragColor=vec4(tint,alpha.x*a);
  }`
 }))
 cloud.visible=false;cloud.frustumCulled=false;scene.add(cloud)
 const list=Array.from({length:n},()=>({p:V(),v:V(),life:0}))
 const proj=new T.Matrix4(),clip=new T.Frustum(),particle=new T.Sphere()
-let lastId=0
-export function clearSpray(){lastId=0;cloud.visible=false;for(const a of list)a.life=0}
+let lastId=0,lastLanding=0
+export function clearSpray(){lastId=lastLanding=0;cloud.visible=false;for(const a of list)a.life=0}
 export function spray(dt,d,type=surface(d.s)){
- if(d.crashId>0&&lastId!==d.crashId){
+ const water=type==='water',mud=type==='mud',smoke=type==='asphalt'
+ const kind=water?3:mud?2:smoke?1:0
+ const landing=d.landId!==lastLanding&&d.landId?d.landing:0
+ lastLanding=d.landId
+ car.updateWorldMatrix(true,false)
+ if(d.impact>0&&d.crashId>0&&lastId!==d.crashId){
   for(let i=0;i<18+52*d.crashStrength;i++){
    const a=list[n-i-1],k=d.crashSide
+   a.kind=kind
    a.max=a.life=.22+Math.random()*.44
-   a.p.copy(car.localToWorld(V(1.02*k,.21,-1.5+Math.random()*2.8)))
+   a.p.set(1.02*k,.21,-1.5+Math.random()*2.8).applyMatrix4(car.matrixWorld)
    a.v.set(-k*(.4+Math.random()*2.5),1+Math.random()*3,Math.random()*3).applyQuaternion(car.quaternion)
    a.size=.15+Math.random()*.75
   }
@@ -48,24 +57,29 @@ export function spray(dt,d,type=surface(d.s)){
  lastId=d.crashId
  let active=0
  cam.updateMatrixWorld();clip.setFromProjectionMatrix(proj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
- const slip=Math.abs(d.yaw-d.travel)*d.v,smoke=type==='asphalt'
- const strength=Math.min(1,.055+d.slide*.62+slip*.12+(Math.abs(d.x)>4.7?.5:0))
- let spawn=d.airborne?0:dt*(70+strength*510)
+ const slip=Math.abs(d.yaw-d.travel)*d.v
+ const strength=Math.min(1,.055+d.slide*.62+slip*.12+(Math.abs(d.x)>4.7?.5:0)
+  +d.spin*.45+Math.sqrt(d.water)*Math.min(d.v/16,1)+landing)
+ let spawn=d.airborne?0:dt*(70+strength*510)+landing*46
  for(let i=0;i<n;i++){
  const a=list[i],k=i%2?1:-1
  a.life-=dt
  if(a.life<=0&&spawn-->0&&d.v>3&&(!smoke||strength>.28)){
+ a.kind=kind
  a.max=a.life=(.24+Math.random()*.4)*(smoke?2:1)
- a.p.copy(car.localToWorld(V(.94*k,.105,i%4<2?1.57:-1.15)))
- a.v.set(k*Math.random()*2,Math.random()*(1.3+strength*4),1.7).applyQuaternion(car.quaternion)
- a.size=smoke?2.2:i%3?strength*.92+.19:.063
+ // Water starts at the lake surface; bow spray originates on the front bumper.
+ const bow=water&&i%4>=2
+ a.p.set(.94*k,water?.04+d.water*.33:.105,i%4<2?1.57:bow?-2.12:-1.15).applyMatrix4(car.matrixWorld)
+ const outward=water?1.3+Math.random()*strength*4.1:Math.random()*2
+ a.v.set(k*outward,Math.random()*(1.3+strength*4),bow?-d.v*.43:1.7).applyQuaternion(car.quaternion)
+ a.size=water?.08+Math.random()*.56:mud?.035+Math.random()*.21:smoke?2.2:i%3?strength*.92+.19:.063
  }
  if(a.life<=0)continue
  const f=a.life/a.max
- a.v.y-=dt*(smoke?-1.2:5.5);a.p.addScaledVector(a.v,dt);particle.center.copy(a.p);particle.radius=a.size
+ a.v.y-=dt*(a.kind===1?-1.2:a.kind>=2?9.81:5.5);a.p.addScaledVector(a.v,dt);particle.center.copy(a.p);particle.radius=a.size
  if(!clip.intersectsSphere(particle))continue
  const j=active++*3;a.p.toArray(positions,j)
- state[j]=a.size*(1.2-f);state[j+1]=f*(smoke?.43:.82);state[j+2]=Number(smoke)
+ state[j]=a.size*(a.kind===2?.7:1.2-f);state[j+1]=f*(a.kind===1?.43:.82);state[j+2]=a.kind
  }
  cloud.visible=active>0;g.setDrawRange(0,active)
  if(!active)return

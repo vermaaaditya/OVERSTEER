@@ -1,3 +1,5 @@
+import {mud,coast,depth,lakeCenter,tunnel,bridge} from './maps.mjs'
+import {ocean,ford} from './water.js'
 import {weather} from './weather.js'
 import {circuit,lap,endless,routeSeed} from './course.mjs'
 import {serviceBay} from './service-bay.js'
@@ -113,7 +115,7 @@ function geom(p,uv,idx){
  if(idx)g.setIndex(idx)
  g.computeVertexNormals();return g
 }
-const cube=new T.BoxGeometry(),obj=new T.Object3D(),rock=new T.DodecahedronGeometry(1,0)
+const lens=new T.BoxGeometry(),cube=new T.BoxGeometry(),obj=new T.Object3D(),rock=new T.DodecahedronGeometry(1,0)
 const chunks=new Map()
 let localOrigin=V()
 function add(g,c,p,x,y,z,a=0,tilt=0){
@@ -146,14 +148,29 @@ const pine=spruce()
 const terrain=[]
 const road=powder(),ice=powder(true),bank=powder(false,true)
 const lakeY=endless?0:point(1004).y-2.2
-function shore(s){return circuit||endless?0: clamp(Math.min((s-735)/48,(1050-s)/57),0,1)}
+function shore(s){return circuit||endless||mud||coast?0: clamp(Math.min((s-735)/48,(1050-s)/57),0,1)}
 function rise(s,x){
  const r=Math.abs(x)
  if(r<=5.4)return 0
+ if(mud){
+  const span=T.MathUtils.smoothstep(r-5.4,0,5)
+  if(bridge(s))return -Math.min(4,(r-5.4)*2)
+  const z=Math.abs(s-lakeCenter(s))
+  if(z<68){
+   const inlet=-Math.min(1.7,(r-5.4)*.32)
+   const edge=T.MathUtils.smoothstep(r+3*sin(s*.21),31,43)
+   return T.MathUtils.lerp(inlet,.23+span*(1.25+1.85*edge),Math.max(edge,T.MathUtils.smoothstep(z,55,60)))
+  }
+ }
+ if(coast&&x<0){
+  if(tunnel(s))return Math.min(10,(r-5.4)*1.86)*T.MathUtils.smoothstep(r,5.4,13)
+  return r<7?.15*(r-5.4):.24-(r-7)*(1.05+.22*sin(.046*s))
+ }
+ if(coast&&x>7)return .4+(r-7)*(.56+.25*sin(.04*s))
  if(circuit)s=(s%lap+lap)%lap
  const hill=.45+.18*sin(s*.45+x)+.076*cos(s*1.46)
  const height=r<7?hill*(r-5.4)/1.6:hill+(r-7)*(.16+.105*sin(s*.062+x*.09)+.065*cos(s*.113))
- if(!endless&&x<0&&r>7)return T.MathUtils.lerp(height,lakeY-point(s).y-2,shore(s)*clamp((r-7)/10,0,1))
+ if(!mud&&!coast&&!endless&&x<0&&r>7)return T.MathUtils.lerp(height,lakeY-point(s).y-2,shore(s)*clamp((r-7)/10,0,1))
  if(endless&&r>7)return height+(r-7)*(.32*region(s,2)-.21*region(s,1)-.11*region(s,3))
  return height
 }
@@ -161,6 +178,9 @@ let summer,dryStage=false
 function buildRoad(start,endRoad){
  while(start<endRoad){
  let end=Math.min(start+40,endRoad)
+ if(mud)for(let i=start+1;i<end;i++){
+  if(bridge(i)!==bridge(start)){end=i;break}
+ }
  if(!endless)for(const split of [788,990])if(split>start)end=Math.min(split,end)
  for(let kind of [-1,0,1]){
  const p=[],uv=[],idx=[]
@@ -179,7 +199,8 @@ function buildRoad(start,endRoad){
  const tile=mesh(geom(p,uv,idx),kind?bank:surface(start)==='ice'?ice:road)
  tile.position.copy(localOrigin)
  tile.userData.winter=tile.material
- if(dryStage)tile.material=kind?summer.grass:summer.asphalt
+ tile.userData.wood=!kind&&bridge(start)
+ if(dryStage)tile.material=kind?summer.grass:tile.userData.wood?summer.wood:summer.asphalt
  tile.userData.bounds=new T.Box3().setFromObject(tile);terrain.push(tile)
  }
  start=end
@@ -201,13 +222,72 @@ const warm=new T.Color(0xff9f51),cool=new T.Color(0xadcafa),dusk=new T.Color(0xf
 function lodge(s,k){
  const x=k*15,y=rise(s,x),a=heading(s)
  const part=(dx,h,d,w,b,l,c,tilt=0)=>add(cube,c,point(s+d,x+dx,y+h),w,b,l,a,tilt)
- part(0,1,0,6,5,7,0x874331)
+ part(0,1,0,6,5,7,coast?0xf6d8ad:mud?0x673a20:0x874331)
  for(const side of [-1,1]){
-  part(0,4.45,side*1.95,7.3,.36,4.65,dryStage?0x392e32:0xf1f7ff,-side*.47)
-  part(-k*3.03,2,side*2,.12,1.2,1.35,0xffc365)
+  part(0,4.45,side*1.95,7.3,.36,4.65,coast?0xc25533:dryStage||mud?0x392e32:0xf1f7ff,-side*.47)
+  add(lens,0xffb657,point(s+side*2,x-k*3.03,y+2),.12,1.2,1.35,a)
  }
  part(0,3.95,0,6,1.1,4,0x623927)
  part(k*1.7,5,1,.7,2.9,.8,0x553d36)
+}
+// Detail props share geometry and are batched with the existing scenery.
+// Each rail spans adjacent centreline samples so bends don't leave gaps.
+function rail(s,x,y,w,h,color,shape=cube){
+ const p=point(s,x,y),q=point(s+2,x,y)
+ add(shape,color,p.clone().lerp(q,.5),w,h,p.distanceTo(q)+.12,heading(s+1),-grade(s))
+}
+function streetLight(s,k){
+ const a=heading(s)
+ add(cube,0x343841,point(s,6.75*k,3.15),.13,6.4,.13,a)
+ add(cube,0x393f49,point(s,5.76*k,6.3),2.1,.13,.14,a)
+ add(lens,0xffdc8d,point(s,4.9*k,6.21),.52,.11,.66,a)
+}
+function boardwalk(s,k){
+ const x=k*5.39
+ rail(s,x,.97,.19,.19,0x683e27)
+ rail(s,x,.39,.18,.22,0x634126)
+ rail(s,x,-.24,.36,.47,0x382318)
+ if(s%4===0){
+  add(cube,0x5b3b2a,point(s,x,-1.4),.26,5.25,.26,heading(s))
+  add(lens,0xffc42c,point(s,x,1.21),.29,.13,.29,heading(s))
+  add(rock,0x2a4553,point(s,k*15,-3.9),12,.8,5)
+ }
+}
+function shoreLine(s,k){
+ const a=heading(s)
+ if(s%10===0){
+  add(cube,0x293438,point(s,k*5.55,.89),.14,2,.14,a)
+  add(lens,0xff7219,point(s,k*5.55,1.81),.25,.54,.25,a)
+  add(lens,0xfff5ce,point(s,k*5.55,1.76),.26,.13,.26,a)
+ }
+ const x=k*(37+rand()*6)
+ add(rock,0x5f5147,point(s,x,.37),2+rand()*2,2+rand()*3,3,a)
+ add(pine,0x94aa7a,point(s,x,1),10,15+rand()*8,10,a)
+ // Reed clusters emerge from shallow water by the rocks.
+ if(s%6===0)for(let i=0;i<9;i++){
+  add(cube,i%2?0x768234:0x9f893d,point(s+rand()*2,k*(30+rand()*2),.46),.05,1.1+rand(),.065,a,.4*(rand()-.5))
+ }
+}
+function bore(s,k){
+ const a=heading(s)
+ rail(s,k*6.31,3.4,1.1,7.4,0x484b51)
+ rail(s,k*5.76,.48,.4,1.2,0x92929a)
+ rail(s,k*5.53,.95,.095,.14,0xff9e33,lens)
+ rail(s,k*4.52,6.79,3.85,1.34,0x333640)
+ if(k<0)rail(s,0,7.12,8,1.1,0x323339)
+ if(s%8===0){
+  add(lens,0xffdea6,point(s,k*3.7,6.03),.28,.12,3.1,a,-grade(s))
+  add(cube,0x171e29,point(s,k*5.71,3.57),.28,5.44,.46,a)
+ }
+ if(s%6===0){
+  add(rock,0x574c42,point(s,k*13,5.8),7.1,7+rand()*4,8,a)
+  add(rock,0x756950,point(s,k*4.5,11.7),6,3+rand(),7,a)
+ }
+ if(!tunnel(s-2)||!tunnel(s+2)){
+  add(cube,0xeed5ab,point(s,k*6.6,3.4),1.98,7.5,1,a)
+  add(cube,0xefe1be,point(s,k*3.45,7.23),7.12,1.8,1,a)
+  add(lens,0x46ffd8,point(s,k*2.9,7.15),1,.17,1.02,a)
+ }
 }
 function buildForest(start,end){
 if(endless){
@@ -217,25 +297,53 @@ if(endless){
 for(let s=start;s<end;s+=2){
  for(let k of [-1,1]){
  const a=heading(s)
+ if(tunnel(s)){
+  bore(s,k)
+  continue
+ }
+ if(bridge(s)){
+  boardwalk(s,k)
+  continue
+ }
+ if(mud&&Math.abs(s-lakeCenter(s))<68){
+  shoreLine(s,k)
+  continue
+ }
  if(s%12===0){
  add(cube,0x232d35,point(s,k*5.94,.66),.11,1.34,.13,a)
  add(cube,0xff5210,point(s,k*5.94,1.18),.134,.23,.15,a)
- add(cube,0xeefbff,point(s,k*5.94,.97),.135,.088,.15,a)
+ add(lens,0xeefbff,point(s,k*5.94,.97),.135,.088,.15,a)
  }
- if(circuit||k<0&&shore(s)>0||Math.abs(heading(s+9)-heading(s-9))>.72){
+ if(circuit||k<0&&(shore(s)>0||coast)||Math.abs(heading(s+9)-heading(s-9))>.72){
  const p=point(s,k*6.24,.72),q=point(s+2,k*6.24,.72)
  add(cube,0x82939c,p.clone().lerp(q,.5),.17,.34,p.distanceTo(q)+.12,heading(s+1),-grade(s))
  if(s%4===0)add(cube,0x505964,p,.19,1.1,.19,a)
  }
+ if(coast&&k<0){
+  if(s%42===0){
+   const x=-22-rand()*10
+   add(rock,0xdcbd89,point(s,x,-15),8,3+rand()*6,13,a)
+  }
+  if(s%96===0)streetLight(s,k)
+  continue
+ }
  if(circuit&&k===1||k<0&&shore(s)>.01)continue
- const open=endless?region(s,1):0,cliff=endless?region(s,2):0,town=endless?region(s,3):0
+ const open=mud?.04:coast?.43:endless?region(s,1):0
+ const cliff=mud?0:coast?.62:endless?region(s,2):0
+ const town=coast?Math.max(region(s,1),region(s,3)):endless||mud?region(s,3):0
+ if(town>.55&&s%48===(k<0?0:24))streetLight(s,k)
  if(town>.65&&s%48===(k<0?0:24))lodge(s,k)
  for(let j=0;j<2;j++){
  const x=k*(9+j*10+rand()*(j?20:9)),h=4+rand()*10
- if(rand()<.18+.78*open+.58*cliff+.74*town)continue
+ if(rand()<(coast?.55+.36*town:.18+.78*open+.58*cliff+.74*town))continue
  const base=rise(s,x)-.37
  add(cube,0x392d2a,point(s,x,base+h*.19),h*.02,h*.4,h*.02)
- add(pine,rand()>.5?0xe7f1ff:0xbcd4db,point(s,x,base),h,h,h,rand()*6)
+ if(coast){
+  add(rock,0x497137,point(s,x,base+h*.53),h*.29,h*.26,h*.26,rand()*5)
+ }else{
+  add(pine,rand()>.5?0xe7f1ff:0xbcd4db,point(s,x,base),h,h,h,rand()*6)
+  if(mud&&s%4===0)add(rock,0x477231,point(s,x,base+h*.5),h*.26,h*.27,h*.23,a)
+ }
  }
  if(rand()<.6){
  const x=k*(8.2+rand()*4),r=rand()*1.7+.18
@@ -243,7 +351,7 @@ for(let s=start;s<end;s+=2){
  add(rock,0xe7f4ff,point(s,x,rise(s,x)+r*.48),r*.95,r*.52,r)
  }
  if(s%6===0&&open<.45&&town<.45&&(cliff>.4||k===1||sin(s*.021)>.47)){
- const h=(4+rand()*6+8*(1+sin(s*.041)))*(s<120?.28:1)*(1+cliff*.7),x=k*(23+rand()*10-cliff*6),a=rand()*1.6
+ const h=(4+rand()*6+8*(1+sin(s*.041)))*(s<120?.28:1)*(mud?.28:1+cliff*.7),x=k*(23+rand()*10-cliff*6),a=rand()*1.6
  add(rock,0x5c6672,point(s,x,1),10,h,12,a)
  add(rock,0xe6efff,point(s,x,h*.61),8.7,h*.43,10.5,a)
  }
@@ -302,6 +410,7 @@ seed=treeSeed
 const groups=[]
 const treeMat=new T.MeshStandardMaterial({flatShading:true,side:T.DoubleSide,vertexColors:true})
 const objectMat=new T.MeshStandardMaterial({flatShading:true})
+const markerMat=new T.MeshBasicMaterial({color:0xffffff})
 // The paint probe only needs silhouettes and sky. A separate small scene
 // avoids reflecting the entire road, particle system and detailed car six times.
 const proxy=new T.Scene()
@@ -314,7 +423,7 @@ for(const chunk of chunks.values()){
  const group=new T.Group();group.position.copy(localOrigin);scene.add(group)
  let trees,reflection
  for(const [g,list] of chunk){
-  const m=new T.InstancedMesh(g,g===pine?treeMat:g===rock?stone:objectMat,list.length)
+  const m=new T.InstancedMesh(g,g===pine?treeMat:g===rock?stone:g===lens?markerMat:objectMat,list.length)
   list.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)})
   m.castShadow=m.receiveShadow=true;group.add(m)
   m.computeBoundingSphere()
@@ -392,7 +501,8 @@ for(let layer=0;layer<2;layer++){
  for(let i=0;i<parts*width;i++)for(let j=0;j<=heights;j++){
   const a=i/(parts*width)*Math.PI*2,t=j/heights
   const ridge=sin(a*13+layer)+.55*sin(a*31)+.29*cos(a*61)+.12*sin(a*151)
-  const y=-60+t*(114+ridge*29+layer*38)+rand()*6
+  const vista=coast?T.MathUtils.smoothstep(sin(a),-.25,.47):1
+  const y=-60+t*(114+ridge*29+layer*38)*vista+rand()*6
   const r=220+layer*89+95*t+ridge*18+sin(a*82+t*3)*7+rand()*8
   ring.push(r*sin(a),y,r*cos(a))
   const c=t>.67+.17*sin(a*27)+rand()*.13?0xf2f6ff:0x566273
@@ -412,12 +522,16 @@ for(let layer=0;layer<2;layer++){
  }
 }
 
-const lake=new Reflector(new T.CircleGeometry(159,72),{textureWidth:464,textureHeight:272,multisample:0,clipBias:.002})
+const lake=new Reflector(mud?new T.PlaneGeometry(92,120,80,100):new T.CircleGeometry(159,72),{textureWidth:464,textureHeight:272,multisample:0,clipBias:.002})
+if(!mud){
 lake.position.copy(point(893));lake.position.x-=122;lake.position.z+=24;lake.scale.y=.73;lake.position.y=lakeY;lake.rotation.x=-Math.PI/2
 lake.material.uniforms.grain={value:normalMap}
 lake.material.fragmentShader='uniform sampler2D grain;\n'+lake.material.fragmentShader.replace('vec4 base = texture2DProj( tDiffuse, vUv );',`vec2 uv=vUv.xy/vUv.w;
  vec3 n=texture2D(grain,uv*6.).rgb;
  vec4 base=texture2D(tDiffuse,uv+(n.xy-.5)*.012);`).replace('blendOverlay( base.rgb, color )','mix(vec3(.16,.34,.46),base.rgb,.62)+n.r*.06')
+}
+const updateFord=mud?ford(lake,normalMap,point,heading):null
+const updateOcean=coast?ocean(scene,normalMap):null
 scene.add(lake)
 const ridgeMaterial=new T.MeshStandardMaterial({color:0x64788e,flatShading:true})
 const shoreRocks=new T.InstancedMesh(rock,ridgeMaterial,60);scene.add(shoreRocks)
@@ -464,18 +578,56 @@ lake.onBeforeRender=function(...args){
  lastLake=elapsed
  lakeUpdate.apply(this,args)
 }
-const updateWeather=endless?weather(scene,skyLight,sun,offset,routeSeed):null
+const updateWeather=endless||mud||coast?weather(scene,skyLight,sun,offset,routeSeed,point):null
+function portalBlend(s){
+ if(tunnel(s))return 1
+ // Estimate the portal distance with sub-frame precision while respecting
+ // the shared course definition, including each new Endless tile cycle.
+ const direction=tunnel(s+26)?1:tunnel(s-26)?-1:0
+ if(!direction)return 0
+ let lo=0,hi=26
+ for(let i=0;i<9;i++){
+  const d=(lo+hi)*.5
+  if(tunnel(s+d*direction))hi=d;else lo=d
+ }
+ return 1-T.MathUtils.smoothstep(hi,3,26)
+}
+function constrainTunnelCamera(s){
+ // The aerial and orbit views can otherwise cross the roof or side walls.
+ if(!tunnel(s)&&!tunnel(s+40)&&!tunnel(s-40))return
+ const a=heading(s),p=point(s)
+ const delta=cam.position.clone().sub(p)
+ const at=s+sin(a)*delta.x-cos(a)*delta.z
+ const center=point(at),yaw=heading(at)
+ const side=V(cos(yaw),0,sin(yaw))
+ const x=delta.copy(cam.position).sub(center).dot(side)
+ const h=cam.position.y-center.y
+ const weight=portalBlend(at)
+ if(weight>0&&(Math.abs(x)>5.12||h>5.43)){
+  cam.position.addScaledVector(side,(clamp(x,-5.12,5.12)-x)*weight)
+  cam.position.y-=Math.max(0,h-5.43)*weight
+  const original=cam.quaternion.clone()
+  cam.lookAt(point(s+4,0,1.05))
+  cam.quaternion.slerp(original,1-weight)
+ }
+}
 export function render(dt,d,car,seconds=0,nightStart=false){
- if(endless){streamRoad(d.s);valleyLight(d.s)}
+ if(endless)streamRoad(d.s)
+ if(updateWeather)valleyLight(d.s)
  for(const rotor of rotors)rotor.rotation.z+=dt*.42
  elapsed+=dt;probeTime+=dt;shadowTime+=dt
  const pos=car.position
+ if(coast)constrainTunnelCamera(d.s)
  cam.updateMatrixWorld()
- if(endless)updateWeather(seconds,nightStart,cam,car,snow,quality,dryStage?summer?.asphalt:null)
+ if(updateWeather){
+  updateWeather(seconds,nightStart,cam,car,snow,quality,dryStage?summer?.asphalt:null,d,markerMat,dt)
+ }
  view.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  peaks.position.copy(pos)
- lake.visible=!endless&&!circuit&&d.s>620&&d.s<1170&&cam.position.y>lakeY
- shoreRocks.visible=lake.visible
+ if(updateOcean)updateOcean(point(d.s),seconds,scene.backgroundIntensity)
+ if(updateFord)updateFord(car,d,seconds,scene.backgroundIntensity)
+ else lake.visible=!coast&&!endless&&!circuit&&d.s>620&&d.s<1170&&cam.position.y>lakeY
+ shoreRocks.visible=!mud&&lake.visible
  const lakePass=lake.visible&&view.intersectsObject(lake)
  shadowReach.setFromCenterAndSize(pos,extent)
  for(const item of groups){
@@ -498,10 +650,10 @@ export function render(dt,d,car,seconds=0,nightStart=false){
   sun.position.copy(sun.target.position).add(offset)
   shadowTime=0
  }
- if(!endless)snow.material.uniforms.clock.value=elapsed
+ if(!updateWeather)snow.material.uniforms.clock.value=elapsed
  const moved=lastProbe.distanceToSquared(pos)
  const sliding=d.slide>.06||Math.abs(d.yaw-d.travel)>.1
- if(previousHDR!==scene.background||(endless&&probeTime>quality.probe&&Math.abs(scene.backgroundIntensity-proxy.backgroundIntensity)>.05)||moved>1600||(moved>25&&probeTime>quality.probe*(sliding?1.75:1))){
+ if(previousHDR!==scene.background||(updateWeather&&probeTime>quality.probe&&Math.abs(scene.backgroundIntensity-proxy.backgroundIntensity)>.05)||moved>1600||(moved>25&&probeTime>quality.probe*(sliding?1.75:1))){
   previousHDR=proxy.background=scene.background;proxy.backgroundIntensity=scene.backgroundIntensity
   floor.position.copy(pos)
   mirror.position.copy(pos);mirror.position.y+=1.2
@@ -529,16 +681,22 @@ export function setStageDry(dry){
  if(dry)summer??=summerGround()
  for(const tile of terrain){
   const winter=tile.userData.winter
-  tile.material=dry?(winter===bank?summer.grass:summer.asphalt):winter
+  tile.material=dry?(winter===bank?summer.grass:tile.userData.wood?summer.wood:summer.asphalt):winter
  }
  snow.visible=!dry
- treeMat.color.setHex(dry?0x548033:0xffffff)
+ treeMat.color.setHex(mud?0x506939:dry?0x548033:0xffffff)
  proxyMat.color.copy(treeMat.color)
- stone.color.setHex(dry?0x9e8d70:0xffffff)
- peakMaterial.color.setHex(dry?0x8b9d7a:0xffffff)
+ stone.color.setHex(mud?0x7b7455:coast?0xeac99d:dry?0x9e8d70:0xffffff)
+ peakMaterial.color.setHex(mud?0x526b50:coast?0xe5c499:dry?0x8b9d7a:0xffffff)
  floor.material.color.setHex(dry?0x4d5239:0xb4c7dd)
  scene.fog.color.setHex(dry?0xbcd8e1:0xb2cde4)
  sun.color.setHex(dry?0xffedbf:0xffe4c7)
  sun.intensity=dry?2.82:2.3
  previousHDR=null;lastLake=-1;shadowTime=1
+}
+
+export async function prewarm(){
+ // Let the loading screen cover the first shader compilation on supported GPUs.
+ if(!renderer.extensions.has('KHR_parallel_shader_compile'))return
+ try{await renderer.compileAsync(scene,cam)}catch(error){console.warn('Shader warmup skipped',error)}
 }

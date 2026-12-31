@@ -1,21 +1,25 @@
-import {circuit,ringHeading,ringGrade,routeSeed,route,endless,dryTrack} from './course.mjs'
+import {mud,coast,depth} from './maps.mjs'
+import {circuit,ringHeading,ringGrade,routeSeed,endless,dryTrack} from './course.mjs'
 import {begin,push,advance,sync,mass} from './chassis.mjs'
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
-export const heading=circuit?ringHeading:endless?route.mountain:routeSeed?sprintHeading:s=>.68*Math.sin(s/53)+.43*Math.sin(s/26+.6)-.32*Math.sin(s/18+.9)
-import {grade as mountainGrade,sprintHeading,roadDrop,takeoff} from './road-profile.mjs'
+export const heading=circuit?ringHeading:endless?endlessHeading:(routeSeed||mud||coast)?sprintHeading:s=>.68*Math.sin(s/53)+.43*Math.sin(s/26+.6)-.32*Math.sin(s/18+.9)
+import {grade as mountainGrade,endlessHeading,sprintHeading,roadDrop,takeoff} from './road-profile.mjs'
 export const grade=circuit?ringGrade:mountainGrade
 let dry=dryTrack
 export function setSurfaceMode(enabled){dry=!circuit&&!!enabled}
-export const surface=s=>dry?'asphalt':!circuit&&!endless&&s>=788&&s<990?'ice':'snow'
+export const surface=s=>mud?(depth(s)>0?'water':'mud'):dry?'asphalt':!circuit&&!endless&&s>=788&&s<990?'ice':'snow'
 export const step=1/120
 export function reset(){
- return {boost:0,charges:0,height:0,vertical:0,airborne:false,pitch:0,landing:0,jumpId:0,airTime:0,slope:grade(0),s:0,x:0,v:0,yaw:heading(0),travel:heading(0),steer:0,rate:0,load:0,roll:0,slide:0,gear:1,rpm:1050,shift:0,fire:0,throttle:0,grip:1,braking:false,impact:0,crashId:0,crashSide:0,crashStrength:0,contact:0,cooldown:0,approach:0,scrape:0,drift:0,pedal:0,wheels:[0,0,0,0],side:[0,0,0,0],held:0,lastKey:0}
+ return {surface:surface(0),water:0,spin:0,landId:0,boost:0,charges:0,height:0,vertical:0,airborne:false,pitch:0,landing:0,jumpId:0,airTime:0,slope:grade(0),s:0,x:0,v:0,yaw:heading(0),travel:heading(0),steer:0,rate:0,load:0,roll:0,slide:0,gear:1,rpm:1050,shift:0,fire:0,throttle:0,grip:1,braking:false,impact:0,crashId:0,crashSide:0,crashStrength:0,contact:0,cooldown:0,approach:0,scrape:0,drift:0,pedal:0,wheels:[0,0,0,0],side:[0,0,0,0],held:0,lastKey:0}
 }
 const ratios=[0,3.32,2.18,1.61,1.29,1.06,.88]
 export function drive(d,input,gas,brake,hb){
  let {s,x,v,yaw,travel,gear,rpm}=d
  const smooth=(a,b,k)=>a+(b-a)*(1-Math.exp(-k*step))
- const deep=clamp((Math.abs(x)-4.35)/1.25,0,1),ice=surface(s)==='ice'
+ d.surface=surface(s)
+ d.water=mud&&!d.airborne?depth(s)/.33:0
+ const deep=clamp((Math.abs(x)-4.35)/1.25,0,1),ice=d.surface==='ice'
+ const traction=mud?.92-.24*d.water:dry?1.18:ice?.81:1
  begin(d)
  const slip=yaw-travel
  const catching=clamp((-input*slip-.035)/.12,0,1)
@@ -24,23 +28,26 @@ export function drive(d,input,gas,brake,hb){
  d.lastKey=input
  // A short tap should be a lane correction. Build lock with a held key;
  // unwind faster than turn-in and let the driver catch the rear promptly.
- d.steer=smooth(d.steer,input,!input?15:reversal?28:7.6+12*catching)
- d.pedal=smooth(d.pedal,brake?1:0,brake?10:16)
- d.grip=smooth(d.grip,(dry?1.18:ice?.81:1)*(1-.19*deep),8)
+ d.steer=smooth(d.steer,input,!input?15:reversal?28+4*catching*d.drift:7.6+12*catching)
+ d.pedal=smooth(d.pedal,Number(brake),brake?10:16)
+ d.grip=smooth(d.grip,traction*(1-.19*deep),8)
  d.slide=smooth(d.slide,hb?clamp((.59-.15*clamp((16-v)/7,0,1)-Math.abs(slip))/.20,0,1):0,hb?32:10.6)
  d.cooldown=Math.max(0,d.cooldown-step)
- d.braking=brake||hb
+ d.braking=!!(brake||hb)
  d.shift=Math.max(0,d.shift-step);d.fire=Math.max(0,d.fire-step)
  d.impact=Math.max(0,d.impact-step)
  if(!gas&&d.throttle>.92&&rpm>5150&&!d.shift)d.fire=.087
- d.throttle=smooth(d.throttle,gas&&!brake?1:0,gas?15:23)
+ d.throttle=smooth(d.throttle,gas&&!brake?Number(gas):0,gas?15:23)
+ // Wheel speed outruns ground speed on loose mud, then catches up on lift.
+ const wheelspin=mud?d.throttle**2*clamp(1-v/35+d.slide*.4,0,1)*(1-d.water*.72):0
+ d.spin=smooth(d.spin,wheelspin,10)
  const shaft=v*4.48*60/(Math.PI*.76)
  if(!d.shift){
  if(rpm>6940&&gear<6&&gas&&!hb){gear++;d.shift=.155;d.fire=.092}
  else if(gear>1&&shaft*ratios[gear]<3990&&shaft*ratios[gear-1]<6480){gear--;d.shift=.14}
  }
  d.gear=gear
- d.rpm=smooth(rpm,clamp(Math.max(1040+1750*d.throttle,shaft*ratios[gear]+d.slide*430),980,7500),d.shift?13:20)
+ d.rpm=smooth(rpm,clamp(Math.max(1040+1750*d.throttle,shaft*ratios[gear]+d.slide*430+820*d.spin),980,7500),d.shift?13:20)
  const torque=1-.000000021*(rpm-4650)**2
  const force=Math.min((10.3+2.4*clamp((v-7)/20,0,1))*d.grip,torque*ratios[gear]*6.9)*d.throttle*(d.shift>.045?.13:1)
 
@@ -48,7 +55,9 @@ export function drive(d,input,gas,brake,hb){
  const speed2=Math.max(v*v,1)
  const reach=.93+.62*clamp((d.held-.05)/.25,0,1)
  const curvature=Math.min(.191,16.5*d.grip/speed2)*reach
- const response=d.steer*(.72+.28*Math.abs(d.steer))
+ // Taper only small steering corrections at speed. Full lock remains available.
+ const precision=.72-.045*clamp((v-22)/16,0,1)*Math.abs(input)*(1-Math.abs(input))*4
+ const response=d.steer*(precision+(1-precision)*Math.abs(d.steer))
  const turn=response*curvature
  const lead=clamp((turn*fwd-d.rate)*.126,-.078,.078)+response*.035*clamp(v/15,0,1)
  const steerHelp=catching*.11
@@ -63,7 +72,9 @@ export function drive(d,input,gas,brake,hb){
  // As the rear loses grip, unwind the front wheels. Ease the catch
  // during a handbrake pull so the driver can still initiate a slide.
  const catchBias=clamp(rearSlip,-.65,.65)*(.57-.46*d.slide-.23*loose)*clamp((Math.abs(rearSlip)-.075)*6,0,1)
- const resistance=1.34+.00265*v*v+deep*v*.22
+ const rut=mud?(.48+.012*v)*(1+deep):0
+ // Water drag acts against travel. Cap entry shocks so speed bleeds off over metres.
+ const resistance=1.34+.00265*v*v+deep*v*.22+rut+d.water*Math.min(15,.027*v*v)
  // Reserve tire force for a sustained corner, but leave short corrections gentle.
  const loaded=Math.abs(response)*clamp((v-12)/12,0,1)
  const driveForce=force*(1-.26*loaded-.38*deep)*(1-.57*d.slide)
@@ -84,7 +95,7 @@ export function drive(d,input,gas,brake,hb){
   const load=clamp(1+(front?.205:-.205)*d.load-.16*Math.sign(x)*d.roll,.57,1.48)
   const grip=(front?16.2:17.5)*load*d.grip*(1+.24*loaded*(1-d.slide))
   // Keep some cornering force available when braking or accelerating.
-  const brakeDemand=d.pedal*(front?16.8:11.4)+(front?0:11.7*d.slide)
+  const brakeDemand=d.pedal*(front?16.8:11.4)*(mud?.83:1)+(front?0:11.7*d.slide)
   // Rear-biased drive during breakaway consumes the rear friction
   // budget. When the driver lifts, the tires regain lateral authority.
   const split=front?1-.64*loose:1+.64*loose
@@ -126,7 +137,9 @@ export function drive(d,input,gas,brake,hb){
   push(torque,0,0,1);push(-torque,0,0,-1)
  }
  const closing=clamp(outward,0,13)
- const bank=clamp(compression*(19+closing*10),0,80)
+ // Separate grazing contact from a square hit using normal closing velocity.
+ const wallAngle=clamp(closing/Math.max(v,1),0,1)
+ const bank=clamp(compression*(19+closing*(10+Math.max(0,wallAngle-.25)*2)),0,80)
  if(bank>0){
   const normal=-edge*bank*mass
   push(normal*Math.cos(relative),normal*Math.sin(relative))
@@ -173,6 +186,7 @@ export function drive(d,input,gas,brake,hb){
   d.slope=smooth(d.slope,clamp(-d.vertical/Math.max(speed,6),-.16,.23),6)
   if(d.height<=0){
    d.airborne=false;d.height=0
+   d.landId++
    d.landing=clamp(-(d.vertical+speed*grade(s))/8,0,1)
    d.vertical=0
   }

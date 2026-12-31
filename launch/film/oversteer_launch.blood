@@ -1,0 +1,158 @@
+/// A driver's guide to Oversteer. Gameplay plates, timed lower thirds and the race stripe.
+namespace bloodshot.oversteer_launch
+
+priv const PAPER: ui.Color = ui.Color.srgb(249u8, 251u8, 255u8, 1.0)
+priv const DARK: ui.Color = ui.Color.srgb(7u8, 16u8, 29u8, 0.91)
+priv const AMBER: ui.Color = ui.Color.srgb(255u8, 101u8, 38u8, 1.0)
+
+pub struct Reel {
+    pub clip_night: bloodshot.VideoPlate
+    pub clip_sprint: bloodshot.VideoPlate
+    pub clip_mud: bloodshot.VideoPlate
+    pub clip_coast: bloodshot.VideoPlate
+    pub clip_circuit: bloodshot.VideoPlate
+    pub clip_solo: bloodshot.VideoPlate
+    pub clip_duel: bloodshot.VideoPlate
+    pub clip_radio: bloodshot.VideoPlate
+    pub clip_victory: bloodshot.VideoPlate
+}
+
+priv fn shot(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage,
+    plate: bloodshot.VideoPlate, t: u64, duration: u64, offset: u64,
+    caption: str, title: str, detail: str) {
+    stage.video(plate, t + offset, ui.Rect.new(0.0, 0.0, 960.0, 540.0), 1.0)
+    let intro = bloodshot.ramp(t, 0u64, bloodshot.ms(340))
+    let outro = bloodshot.ramp(t, duration - bloodshot.ms(250), bloodshot.ms(250))
+    let pos = 1.0 - intro
+    let x = 38.0 - 22.0 * pos * pos + 10.0 * outro
+    let y = 328.0 + 16.0 * pos * pos
+    let travel = bloodshot.ramp(t, 0u64, duration)
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform {})
+    let _ = bloodshot.draw_panel(mut v, "tag", ui.Rect.new(x, y, 387.0, 105.0), bloodshot.PanelSpec { fill: DARK, radius: 5.0 })
+    let _ = bloodshot.draw_panel(mut v, "gate", ui.Rect.new(x, y, 5.0, 105.0), bloodshot.PanelSpec { fill: AMBER })
+    let _ = bloodshot.draw_panel(mut v, "progress", ui.Rect.new(x, y + 103.0, 5.0 + 378.0 * travel, 2.0), bloodshot.PanelSpec { fill: AMBER })
+    bloodshot.draw_text(mut v, mut stage, "caption", caption, bloodshot.TextSpec {
+        x: x + 19.0, y: y + 10.0, face: ui.FACE_SEMIBOLD, size_pt: 13.0, ink: AMBER
+    })
+    bloodshot.draw_text(mut v, mut stage, "main", title, bloodshot.TextSpec {
+        x: x + 18.0, y: y + 27.0, face: ui.FACE_SEMIBOLD, size_pt: 31.0, ink: PAPER
+    })
+    bloodshot.draw_text(mut v, mut stage, "detail", detail, bloodshot.TextSpec {
+        x: x + 19.0, y: y + 70.0, face: ui.FACE_MEDIUM, size_pt: 16.0, ink: PAPER
+    })
+    stage.layer_end(v)
+}
+
+impl bloodshot.Painter for Reel {
+    fn draw(r: Reel, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let base = v.style(ui.Style { bg: .Some(DARK) })
+        v.stack("root", ui.Box { style: base, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            if t < bloodshot.ms(6000) {
+                shot(mut v, mut stage, r.clip_night, t - bloodshot.ms(0), bloodshot.ms(6000), bloodshot.ms(0),
+                    "Pinecrest    /    Night drive", "ENDLESS", "Open road. No finish line.")
+            } else if t < bloodshot.ms(12000) {
+                shot(mut v, mut stage, r.clip_sprint, t - bloodshot.ms(6000), bloodshot.ms(6000), bloodshot.ms(0),
+                    "Frostpeak    /    AI rivals", "SPRINT", "2.40 km    •    Two rivals    •    Three levels")
+            } else if t < bloodshot.ms(18000) {
+                shot(mut v, mut stage, r.clip_mud, t - bloodshot.ms(12000), bloodshot.ms(6000), bloodshot.ms(0),
+                    "Surface    /    Mud", "BLACKWATER", "Hold your line across the lake.")
+            } else if t < bloodshot.ms(24000) {
+                shot(mut v, mut stage, r.clip_coast, t - bloodshot.ms(18000), bloodshot.ms(6000), bloodshot.ms(0),
+                    "Surface    /    Asphalt", "AZURE COAST", "Seaside bends and tunnel runs")
+            } else if t < bloodshot.ms(30000) {
+                shot(mut v, mut stage, r.clip_circuit, t - bloodshot.ms(24000), bloodshot.ms(6000), bloodshot.ms(0),
+                    "Ember Ring    /    1.20 km", "CIRCUIT", "Choose 2, 3 or 5 continuous laps.")
+            } else if t < bloodshot.ms(36000) {
+                shot(mut v, mut stage, r.clip_solo, t - bloodshot.ms(30000), bloodshot.ms(6000), bloodshot.ms(0),
+                    "Solo    /    Personal best", "TIME TRIAL", "Race a ghost. Take the daily challenge.")
+            } else if t < bloodshot.ms(42000) {
+                shot(mut v, mut stage, r.clip_duel, t - bloodshot.ms(36000), bloodshot.ms(6000), bloodshot.ms(0),
+                    "Online    /    1v1", "PRIVATE DUEL", "Share a room code. Race a friend.")
+            } else if t < bloodshot.ms(48000) {
+                shot(mut v, mut stage, r.clip_radio, t - bloodshot.ms(42000), bloodshot.ms(6000), bloodshot.ms(0),
+                    "Audio    /    Customise", "GARAGE + RADIO", "Tune your look. Pick a soundtrack.")
+            } else {
+                shot(mut v, mut stage, r.clip_victory, t - bloodshot.ms(48000), bloodshot.ms(6000), bloodshot.ms(0),
+                    "Play now    /    In your browser", "OVERSTEER", "oversteer-five.vercel.app")
+            }
+        }
+    }
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        let video_night = bloodshot.VideoSource.open("assets/oversteer/night.mp4")?
+        defer video_night.close()
+        let video_sprint = bloodshot.VideoSource.open("assets/oversteer/sprint.mp4")?
+        defer video_sprint.close()
+        let video_mud = bloodshot.VideoSource.open("assets/oversteer/mud.mp4")?
+        defer video_mud.close()
+        let video_coast = bloodshot.VideoSource.open("assets/oversteer/coast.mp4")?
+        defer video_coast.close()
+        let video_circuit = bloodshot.VideoSource.open("assets/oversteer/circuit.mp4")?
+        defer video_circuit.close()
+        let video_solo = bloodshot.VideoSource.open("assets/oversteer/solo.mp4")?
+        defer video_solo.close()
+        let video_duel = bloodshot.VideoSource.open("assets/oversteer/duel.mp4")?
+        defer video_duel.close()
+        let video_radio = bloodshot.VideoSource.open("assets/oversteer/radio.mp4")?
+        defer video_radio.close()
+        let video_victory = bloodshot.VideoSource.open("assets/oversteer/victory.mp4")?
+        defer video_victory.close()
+        let seq = bloodshot.Seq.new()
+        seq.seek(bloodshot.ms(0))
+        let _ = seq.beat("ENDLESS")
+        seq.seek(bloodshot.ms(6000))
+        let _ = seq.beat("SPRINT")
+        seq.seek(bloodshot.ms(12000))
+        let _ = seq.beat("BLACKWATER")
+        seq.seek(bloodshot.ms(18000))
+        let _ = seq.beat("AZURE COAST")
+        seq.seek(bloodshot.ms(24000))
+        let _ = seq.beat("CIRCUIT")
+        seq.seek(bloodshot.ms(30000))
+        let _ = seq.beat("TIME TRIAL")
+        seq.seek(bloodshot.ms(36000))
+        let _ = seq.beat("PRIVATE DUEL")
+        seq.seek(bloodshot.ms(42000))
+        let _ = seq.beat("GARAGE + RADIO")
+        seq.seek(bloodshot.ms(48000))
+        let _ = seq.beat("OVERSTEER")
+        seq.seek(bloodshot.ms(54000))
+        let scene = bloodshot.Scene<Reel> {
+            title: "Oversteer / Launch"
+            duration_ns: bloodshot.ms(54000)
+            tl: seq.compile_timeline()?
+            spec: bloodshot.CanvasSpec.hd1080p60()
+            rig: Reel {
+                clip_night: video_night.plate()
+                clip_sprint: video_sprint.plate()
+                clip_mud: video_mud.plate()
+                clip_coast: video_coast.plate()
+                clip_circuit: video_circuit.plate()
+                clip_solo: video_solo.plate()
+                clip_duel: video_duel.plate()
+                clip_radio: video_radio.plate()
+                clip_victory: video_victory.plate()
+            }
+            auto_glide: false
+            audio: [bloodshot.AudioClip.single("assets/oversteer/oversteer_launch.wav")]
+        }
+        bloodshot.run_scene_cli(scene, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("Oversteer: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

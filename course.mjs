@@ -1,7 +1,8 @@
+import {map,mud,coast} from './maps.mjs'
 // Scene geometry, AI and navigation use a single immutable route for the race.
 const params=new URLSearchParams(globalThis.location?.search)
 export const circuit=params.get('track')==='ember'
-export const dryTrack=params.get('track')==='dry'
+export const dryTrack=map.id==='dry'||mud||coast
 export const endless=!circuit&&params.get('mode')==='endless'
 export const lap=1200
 const requestedLaps=Number(params.get('laps'))
@@ -12,10 +13,10 @@ const fresh=()=>globalThis.crypto.getRandomValues(new Uint32Array(1))[0]||1
 export const routeSeed=params.get('duel')==='1'?0:
  chosen!==null&&/^\d{1,10}$/.test(chosen)&&Number(chosen)<=4294967295?Number(chosen):
  typeof window!=='undefined'?fresh():0
-export const title=circuit?'EMBER RING':dryTrack?'PINECREST':'FROSTPEAK'
-export const bestKey=routeSeed||lapCount>2?'oversteer:v1:'+title+':'+lapCount+':'+routeSeed:circuit?'ember-ring-v1':'frost-jolt1'
+export const title=map.title.toUpperCase()
+export const bestKey=routeSeed||dryTrack||lapCount>2?'oversteer:v1:'+title+':'+lapCount+':'+routeSeed:circuit?'ember-ring-v1':'frost-jolt1'
 export const conditions=circuit?'CIRCUIT   ·   '+lapCount+' × 1.20 KM   ·   SNOW':
- (endless?'ENDLESS':'2.40 KM')+(dryTrack?'   ·   ASPHALT':'   ·   PACKED SNOW   ·   −8°C')
+ (endless?'ENDLESS':'2.40 KM')+'   ·   '+map.surface.toUpperCase()+(dryTrack?'':'   ·   −8°C')
 
 // A private PRNG keeps road geometry independent of any scenery or particle draws.
 export function makeRoute(seed){

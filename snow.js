@@ -1,3 +1,4 @@
+import {mud,coast} from './maps.mjs'
 import {circuit} from './course.mjs'
 import * as T from 'three'
 
@@ -52,7 +53,7 @@ export function resetSnow(){
  pixels.fill(0);tracks.clearUpdateRanges();tracks.needsUpdate=true;full=true;cursor.value=-100
 }
 export function press(d){
- if(d.dry)return
+ if(d.dry&&!mud)return
  const s=d.s-1.35,end=Math.floor(s*16)
  const x=d.x-1.35*Math.sin(d.yaw-d.travel)
  if(d.v<.5||end<=Math.floor(cursor.value*16))return
@@ -101,6 +102,7 @@ export {normalMap}
 
 // Linear albedo. Centre dashes repeat every six metres at the road UV scale.
 export function summerGround(){
+ if(mud)return marshGround()
  const tarmac=new Uint8Array(size*4),turf=new Uint8Array(size*4)
  for(let i=0;i<size;i++){
   const x=Math.abs((i%n+.5)/n-.5)*12,z=Math.floor(i/n)*12/n,h=height[i]
@@ -111,7 +113,7 @@ export function summerGround(){
   const rgb=Math.abs(x-4.75)<.075?[paint,paint,paint*.91]:
     x<.079&&z%6<2.6?[paint,paint*.56,paint*.07]:[tar*.93,tar*.98,tar*1.04]
   tarmac.set([...rgb,255],i*4)
-  turf.set([grass*(.53+h*.24),grass,grass*.2,255],i*4)
+  turf.set([grass*(coast?.96:.53+h*.24),grass,grass*(coast?.51:.2),255],i*4)
  }
  const material=(pixels,scale)=>{
   const mat=new T.MeshStandardMaterial({map:texture(pixels),normalMap,roughness:.92,side:T.DoubleSide})
@@ -119,4 +121,39 @@ export function summerGround(){
   return mat
  }
  return {asphalt:material(tarmac,.18),grass:material(turf,.81)}
+}
+
+// Shared terrain noise keeps mud, pooled water, and gloss in register.
+function marshGround(){
+ const dirt=new Uint8Array(size*4),peat=dirt.slice(),gloss=dirt.slice(),bumps=dirt.slice(),boards=dirt.slice()
+ for(let i=0;i<size;i++){
+  const j=i*4,h=height[i],v=Math.floor(i/n)/n,x=(i%n)/n*12-6
+  const lane=Math.abs(x+.15*Math.sin(2*Math.PI*v)+.09*h)
+  const rut=Math.exp(-((Math.abs(lane-1.82)-.94)**2)/.06)
+  const pool=T.MathUtils.smoothstep(-h+.32*rut,.3,.63)
+  const grit=(rand()-.5)*16
+  const shade=byte(36+grit+14*h-11*rut+pool*16)
+  dirt.set([shade,.49*shade+pool*5,.21*shade+pool*6,255],j)
+  peat.set([byte(22+14*h+grit),byte(29+25*h+grit),byte(9+6*h),255],j)
+  gloss.set([byte(248-rut*70),byte(207-pool*157-rut*34),0,255],j)
+  const strength=.8-.78*pool
+  bumps.set([128+(normal[j]-128)*strength,128+(normal[j+1]-128)*strength,249,255],j)
+  const grain=63+12*h+grit+9*Math.sin(v*384*Math.PI)+5*Math.sin(Math.floor(v*32))
+  const seam=(Math.floor(i/n)%16)<1
+  boards.set(seam?[17,9,4,255]:[grain,.61*grain,.32*grain,255],j)
+ }
+ // Reuse the rolling tyre impression shader, omitting the snow transmission.
+ const road=powder()
+ road.map=texture(dirt);road.normalMap=texture(bumps)
+ road.aoMap=road.roughnessMap=texture(gloss);road.color.setScalar(1)
+ road.customProgramCacheKey=()=> 'marsh'
+ const compile=road.onBeforeCompile
+ road.onBeforeCompile=shader=>{
+  compile(shader)
+  shader.fragmentShader=shader.fragmentShader.replace(/outgoingLight\+=diffuseColor\.rgb[^;]*;/,'')
+ }
+ const grass=new T.MeshStandardMaterial({map:texture(peat),roughness:.87,normalMap,side:T.DoubleSide})
+ const wood=new T.MeshStandardMaterial({map:texture(boards),roughness:.59,normalMap,side:T.DoubleSide})
+ wood.normalScale.setScalar(.13)
+ return {asphalt:road,grass,wood}
 }

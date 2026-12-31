@@ -1,14 +1,15 @@
 {
   "name": "oversteer",
   "version": "1.0.0",
-  "description": "Oversteer — Frostpeak rally and Ember Ring circuit",
+  "description": "Oversteer — Procedural rally and circuit racing",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node standalone.mjs",
-    "test": "node transitions.test.mjs && node handling.test.mjs && node simulation.mjs && node bank.test.mjs && node stress.mjs && node rivals.test.mjs && node pacenotes.test.mjs && node jumps.test.mjs && node laps.test.mjs && node circuit.test.mjs && node routes.test.mjs && node endless.test.mjs",
+    "test": "node transitions.test.mjs && node handling.test.mjs && node simulation.mjs && node bank.test.mjs && node stress.mjs && node rivals.test.mjs && node pacenotes.test.mjs && node jumps.test.mjs && node laps.test.mjs && node circuit.test.mjs && node routes.test.mjs && node endless.test.mjs && node surfaces.test.mjs",
     "verify": "node verify.mjs && node graphics.test.mjs && node audio-browser.test.mjs && node showroom.test.mjs && node phase3.test.mjs",
     "models": "node model-parts.mjs",
+    "test:finish": "node finish.test.mjs",
     "test:duel": "node multiplayer.test.mjs",
     "test:weather": "node weather.test.mjs",
     "test:radio": "node radio.test.mjs",

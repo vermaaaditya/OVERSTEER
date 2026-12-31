@@ -18,6 +18,7 @@ const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'ABCDEFGH
 // Private two-driver, non-contact races. Local inputs never wait on the network.
 // Only pose and timing data cross the data channel. No rankings for peer times.
 export function multiplayer(launch,finish){
+ let requested=false,otherReady=false
  let peer,link,timeout,host,remote,target,lastPacket,sent,go,localTime,left
  function close(){
   const old=peer
@@ -28,6 +29,7 @@ export function multiplayer(launch,finish){
  }
  function lost(message){
   if(remote){
+   if(remote.finish&&localTime){left=true;$('go').textContent='NEW ROOM  ❯❯';return}
    if(!remote.finish&&!left){
     left=true
     remote.name='LEFT'
@@ -39,6 +41,7 @@ export function multiplayer(launch,finish){
   status.textContent=message
  }
  function start(delay){
+  requested=otherReady=false;target=null
   clearTimeout(timeout)
   go=performance.now()+delay
   lastPacket=performance.now()
@@ -46,6 +49,10 @@ export function multiplayer(launch,finish){
   remote={...reset(),name:'RIVAL',laneSide:host?1:-1,x:host?1.65:-1.65,finish:0}
   dialog.close()
   launch(remote,-remote.x)
+ }
+ function match(){
+  if(!requested||!otherReady||!host||!link?.open)return
+  sent=performance.now();link.send(['replayPing'])
  }
  function receive(packet){
   if(!Array.isArray(packet))return
@@ -56,6 +63,19 @@ export function multiplayer(launch,finish){
     link.send(['start',3200-latency])
     start(3200)
    }else if(packet[0]==='start'&&!host&&Number.isFinite(packet[1]))start(Math.max(2500,Math.min(3200,packet[1])))
+   return
+  }
+  if(remote.finish&&localTime&&!left){
+   if(packet[0]==='again'){
+    otherReady=true
+    if(!requested)$('go').textContent='ACCEPT REMATCH ❯❯'
+    match()
+   }
+   if(requested&&otherReady&&packet[0]==='replayPing'&&!host)link.send(['replayPong'])
+   if(requested&&otherReady&&packet[0]==='replayPong'&&host){
+    link.send(['restart',3200-Math.min(700,(performance.now()-sent)/2)])
+    start(3200)
+   }else if(requested&&otherReady&&packet[0]==='restart'&&!host&&Number.isFinite(packet[1]))start(Math.max(2500,Math.min(3200,packet[1])))
    return
   }
   if(remote.finish||left||packet.length!==10||!packet.every(Number.isFinite))return
@@ -139,6 +159,15 @@ export function multiplayer(launch,finish){
   if(link?.open&&!left)link.send([d.s,d.x,d.yaw,d.v,d.roll,d.load,d.wheels[0],+d.braking,+atlas,time])
  }
  return {
+  rematch(){
+   if(!remote?.finish||!localTime||left||!link?.open)return false
+   if(!requested){
+    requested=true;link.send(['again']);$('go').textContent='WAITING FOR RIVAL'
+    timeout=setTimeout(()=>{if(requested)lost()},30000)
+    match()
+   }
+   return true
+  },
   open(){close();status.textContent='Create a room or enter a code.';dialog.showModal()},
   close,
   get active(){return !!remote},

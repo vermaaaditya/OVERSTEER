@@ -1,9 +1,10 @@
+import {tunnel} from './maps.mjs'
 let fxBus,fxLevel=1
 export function setEffectsVolume(value){
  fxLevel=Math.min(1,Math.max(0,value))
  if(fxBus)set(fxBus.gain,fxLevel,.015)
 }
-let windGain,windFilter
+let windGain,windFilter,tyreFilter,skidPan,roadWash,tunnelGain,impactFilter,gravel,landingId=0
 let impactGain,scrapeGain,hitId=0
 let ctx,master,rumble,whine,hiss,noise,filter,intake,boost,tire,burst,previous=0
 let coast,coastGain,vent,pipeGain,pressure=0,priorLoad=0,priorGear=1,lastTime=0,lastVent=-1
@@ -48,11 +49,19 @@ function prepare(){
  hiss=ctx.createBufferSource();hiss.buffer=noise;hiss.loop=true;hiss.start()
  windFilter=band('lowpass',850,.65)
  hiss.connect(windFilter);windGain=gain(windFilter);windGain.connect(master)
- const gravel=band('bandpass',580,.75)
+ gravel=band('bandpass',580,.75)
  hiss.connect(gravel);scrapeGain=gain(gravel);scrapeGain.connect(master)
- const impact=band('lowpass',870,1.2)
- hiss.connect(impact);impactGain=gain(impact);impactGain.connect(master)
- const snow=band('bandpass',1470,.65);hiss.connect(snow);tire=gain(snow);tire.connect(master)
+ impactFilter=band('lowpass',870,1.2)
+ hiss.connect(impactFilter);impactGain=gain(impactFilter);impactGain.connect(master)
+ tyreFilter=band('bandpass',1470,.65);hiss.connect(tyreFilter);tire=gain(tyreFilter)
+ skidPan=ctx.createStereoPanner()
+ tire.connect(skidPan).connect(master)
+ const spray=band('bandpass',3100,.48)
+ hiss.connect(spray);roadWash=gain(spray);roadWash.connect(master)
+ const echo=ctx.createDelay(.2),bounce=band('lowpass',1700,.8)
+ echo.delayTime.value=.086
+ filter.connect(echo);coastGain.connect(echo);tire.connect(echo)
+ echo.connect(bounce);tunnelGain=gain(bounce);tunnelGain.connect(master)
  const pop=band('lowpass',1650,.7);hiss.connect(pop);burst=gain(pop);burst.connect(master)
  const relief=band('bandpass',3250,1.7);hiss.connect(relief);vent=gain(relief);vent.connect(master)
  }
@@ -70,7 +79,8 @@ export function mix(d){
  const now=ctx.currentTime,dt=clamp(now-lastTime,.001,.1)
  const load=d.throttle*(d.shift>.04?.11:1),rev=clamp((d.rpm-1100)/5900)
  const limiter=d.rpm>6890&&Math.sin(now*87)<0?.52:1
- const power=load*limiter
+ const mud=d.surface==='mud',asphalt=d.surface==='asphalt',depth=d.water||0
+ const power=clamp(load*limiter+(depth*.16+(d.spin||0)*.07)*load)
  const spool=power*rev
  pressure+=(spool-pressure)*(1-Math.exp(-dt*(spool>pressure?5:10)))
  if((priorLoad>.62&&load<=.62||priorGear<d.gear)&&pressure>.19&&now-lastVent>.23){
@@ -91,8 +101,17 @@ export function mix(d){
  set(whine.frequency,460+d.rpm*.164+pressure*970)
  set(boost.gain,pressure*.025)
  mixMotor(d.rpm,power)
+ set(tunnelGain.gain,tunnel(d.s)?.22:0,.18)
+ set(gravel.frequency,asphalt?1470:mud?290:580)
+ set(impactFilter.frequency,asphalt?1780:mud?590:870)
  set(scrapeGain.gain,.32*d.scrape*clamp(d.v/20),.045)
- if(d.crashId>0&&hitId!==d.crashId){
+ if(d.landing>.01&&d.landId&&landingId!==d.landId){
+  const hit=clamp(d.landing),pitch=asphalt?139:mud?76:102
+  knock(now,pitch,.09+.3*hit,.16+.095*hit)
+  knock(now+.057,pitch*.79,.05+.16*hit,.11)
+ }
+ landingId=d.landId||0
+ if(d.impact>0&&d.crashId>0&&hitId!==d.crashId){
   const k=d.crashStrength
   impactGain.gain.cancelScheduledValues(now)
   impactGain.gain.setValueAtTime(.36+1.3*k,now)
@@ -106,7 +125,13 @@ export function mix(d){
  const airflow=clamp((d.v-10)/36)
  set(windFilter.frequency,400+1400*airflow,.12)
  set(windGain.gain,airflow**2*(.22+.04*Math.sin(now*4.1))+(d.airborne?.09:0),.1)
- set(tire.gain,d.airborne?0:.0027*d.v+Math.abs(d.travel-d.yaw)*.21)
+ const drift=clamp(Math.abs(d.travel-d.yaw)*2.5)
+ set(skidPan.pan,clamp(d.roll*.6,-.65,.65),.07)
+ set(tyreFilter.frequency,depth>0?1050:mud?420+120*d.throttle:asphalt?790+drift*520:1470)
+ set(tyreFilter.Q,asphalt?.65+drift*3:.65)
+ const roll=.0027*d.v*(mud?1.5:asphalt?.57:1)
+ set(tire.gain,d.airborne?0:roll+drift*(asphalt?.19:.085))
+ set(roadWash.gain,d.airborne?0:Math.sqrt(depth)*clamp(d.v/16)*.62,.06)
  if(d.fire>0&&!previous){
  const now=ctx.currentTime
  burst.gain.cancelScheduledValues(now);burst.gain.setValueAtTime(1.1,now)
@@ -200,4 +225,41 @@ export function effect(id){
  source.playbackRate.value=id==='nitro'?.68:1
  source.connect(master)
  source.start()
+}
+
+// Short damped mechanical contacts. All transients follow the SFX mixer.
+function knock(at,pitch,level,duration){
+ const oscillator=ctx.createOscillator(),env=ctx.createGain()
+ oscillator.frequency.setValueAtTime(pitch,at)
+ oscillator.frequency.exponentialRampToValueAtTime(pitch*.4,at+duration)
+ env.gain.setValueAtTime(0,at)
+ env.gain.linearRampToValueAtTime(level,at+.004)
+ env.gain.exponentialRampToValueAtTime(.0001,at+duration)
+ oscillator.connect(env).connect(master)
+ oscillator.start(at);oscillator.stop(at+duration)
+}
+
+// A short rising air sweep and a shutter click, independent of the engine fade.
+export function victory(){
+ if(!ctx||!noise||ctx.state!=='running')return
+ const now=ctx.currentTime
+ const source=ctx.createBufferSource(),sweep=ctx.createBiquadFilter(),gain=ctx.createGain()
+ source.buffer=noise
+ sweep.type='bandpass';sweep.Q.value=.86
+ sweep.frequency.setValueAtTime(270,now)
+ sweep.frequency.exponentialRampToValueAtTime(3350,now+.24)
+ sweep.frequency.exponentialRampToValueAtTime(520,now+.64)
+ const comp=ctx.createDynamicsCompressor()
+ source.connect(sweep).connect(gain).connect(comp).connect(fxBus)
+ gain.gain.setValueAtTime(0,now)
+ gain.gain.linearRampToValueAtTime(.23,now+.22)
+ gain.gain.exponentialRampToValueAtTime(.0001,now+.71)
+ source.start();source.stop(now+.72)
+ for(const t of [.23,.275]){
+  const click=ctx.createBufferSource(),env=ctx.createGain()
+  click.buffer=noise
+  env.gain.setValueAtTime(.18,now+t)
+  env.gain.exponentialRampToValueAtTime(.0001,now+t+.036)
+  click.connect(env).connect(comp);click.start(now+t);click.stop(now+t+.04)
+ }
 }

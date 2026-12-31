@@ -21,7 +21,9 @@ function plan(b,player,other){
  for(const offset of [0,8,16,24,32,40,52,64]){
   const at=s+offset
   const curvature=Math.abs(heading(at+5)-heading(at-5))/10
-  const grip=surface(at)==='ice'?.77:1
+  const type=surface(at)
+  const grip=type==='ice'?.77:type==='mud'?.91:type==='water'?.65:type==='asphalt'?1.09:1
+  if(type==='water')desired=Math.min(desired,Math.sqrt(17**2+Math.max(0,offset-10)*14))
   const braking=Math.max(0,offset-v*.37)
   desired=Math.min(desired,Math.sqrt(b.corner*grip/Math.max(curvature,.001)+17*braking*grip))
  }
@@ -29,11 +31,13 @@ function plan(b,player,other){
  const clearance=clamp(1-(playerGap-6)/16,0,1)
  const spacing=clamp(1-(rivalGap-6)/15,0,1)
  const traffic=Math.max(clearance,spacing)
- const lane=side*(.32+Math.max(2.55*clearance,1.62*spacing))
+ const bend=heading(s+v*.7)-heading(s)
+ const apex=clamp(bend*2.4,-.65,.65)*(1-traffic)
+ const lane=apex+side*(.32+Math.max(2.55*clearance,1.62*spacing))
  const approach=heading(s+Math.max(4,v*(.69-.23*traffic)))
  const turn=approach-b.yaw-(x-lane)*(.087+.055*traffic)-(b.travel-heading(s))*.30
  b.target=desired
- b.input=Math.abs(turn)>.012?Math.sign(turn):0
+ b.input=Math.abs(turn)>.012?clamp(turn*15,-1,1):0
 }
 export function advanceGrid(bots,player,time,laps=1){
  for(let i=0;i<bots.length;i++){

@@ -50,6 +50,10 @@ try{
  assert.match(await b.innerText('#tag'),/P2/)
  assert.deepEqual(errors,[])
  console.log('Both finish screens agree')
+ for(const p of [a,b])await p.evaluate(()=>document.querySelector('#go').click())
+ await Promise.all([a,b].map(p=>p.waitForSelector('#hud:not([hidden])')))
+ await Promise.all([a,b].map(p=>p.waitForFunction(()=>!document.body.classList.contains('inShot')&&!document.querySelector('#menu').classList.contains('resultsView'))))
+ console.log('Rematch accepted')
 }finally{
  await browser.close();await vite.close()
 }

@@ -1,3 +1,4 @@
+import {mud,coast,tunnel,bridge,depth} from './maps.mjs'
 import {circuit,lap,lapCount,endless,totalLength,title} from './course.mjs'
 import {heading} from './physics.mjs'
 import {point} from './stage.js'
@@ -147,12 +148,13 @@ function drawMap(d,bots){
  line(metre,circuit&&lapIndex===lapCount-1?Math.min(to,lap):to,orange,expanded?4:7)
  if(expanded){
   if(circuit)label(title+' / LAP '+(lapIndex+1)+' OF '+lapCount,136,24,14)
-  else label((d.dry?'PINECREST':'FROSTPEAK')+' / '+(length/1000).toFixed(2)+' KM',114,24,14)
+  else label(title+' / '+(length/1000).toFixed(2)+' KM',114,24,14)
   label('M  ·  CLOSE',650,24,13)
   if(!circuit){
    label('START',x(road[0]),y(road[0])+25)
    label('FINISH',x(road[length]),y(road[length])+25)
-   label(d.dry?'LAKE':'ICE',x(road[890]),y(road[890])-19,11,'#84ddff')
+   const features=mud?[[580,'BRIDGE'],[1200,'FORD']]:coast?[[750,'TUNNEL'],[1800,'TUNNEL']]:[[890,d.dry?'LAKE':'ICE']]
+   for(const [m,word] of features)label(word,x(road[m]),y(road[m])-19,11,'#84ddff')
   }
   label(Math.ceil(totalLength-s)+' M REMAINING',360,188,13)
  }
@@ -187,7 +189,7 @@ function drawMap(d,bots){
 export function navigate(d,bots,split,now){
  const {turn,next,distance}=cue(d.s)
  if(turn.apex!==current?.apex){
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) $('turnIcon').animate([{transform:'scale(.75)',opacity:.5},{transform:'scale(1)',opacity:1}],{duration:190,easing:'ease-out'})
+  if(!document.body.classList.contains('calm')) $('turnIcon').animate([{transform:'scale(.75)',opacity:.5},{transform:'scale(1)',opacity:1}],{duration:190,easing:'ease-out'})
   current=turn
   icon($('turnIcon'),turn)
   $('note').textContent=turn.label
@@ -198,7 +200,8 @@ export function navigate(d,bots,split,now){
  const text=turn.kind==='straight'?'—':distance?distance+' M':'NOW'
  $('metres').textContent=text
  $('guidance').classList.toggle('active',distance===0&&turn.kind!=='straight')
- $('ice').hidden=endless||circuit||d.dry||d.s<788||d.s>=990
+ const s=d.s, warning=depth(s)?'WATER':depth(s+65)?'FORD AHEAD':bridge(s)?'BRIDGE':tunnel(s)?'TUNNEL':tunnel(s+60)?'TUNNEL AHEAD':!endless&&!circuit&&!d.dry&&s>=788&&s<990?'ICE':''
+ $('ice').hidden=!warning;$('ice').textContent=warning
  $('split').textContent=split
  if(now-previous>=33||previous<0){drawMap(d,bots);previous=now}
 }

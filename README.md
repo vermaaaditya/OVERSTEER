@@ -1,10 +1,12 @@
-# Oversteer • Winter Series
+# Oversteer • Phase 5
 Open Oversteer.html directly in a WebGL 2 desktop browser or run npm run dev from this folder. The standalone version contains the HDRI. Keep the same browser origin to retain the garage and personal best. File URLs can have different storage rules.
 
 ## New in this build
 
 - Selecting a stage automatically draws a fresh course. Restart and Rematch keep the same corners. Records and ghosts are tied to the layout and event distance.
-- Frostpeak (snow) and Pinecrest (asphalt) offer 2.40 km sprints or solo Endless drives. Endless streams the road ahead, shows distance and allows checkpoint recovery every 600 m. Watch for orange jump markers as you travel between pine forest, meadow, stone gorge and village.
+- Frostpeak (snow), Pinecrest (asphalt), Blackwater (mud) and Azure Coast (coastal highway) offer 2.40 km sprints or solo Endless drives. Endless streams the road ahead, shows distance and allows checkpoint recovery every 600 m. Watch for orange jump markers as you travel between pine forest, meadow, stone gorge and village.
+- On Blackwater, follow the markers through the shallow lake halfway through the stage. Expect more wheelspin on mud and extra drag in water. Azure Coast features cliffside passes and illuminated tunnels.
+- Use H for high beams and F to hide the HUD for recording. Adjust camera shake and motion in Settings. Use Skip during the finish sequence to see results immediately.
 - Open Radio in the main or pause menu to choose Alpine FM, Redline, Midnight Drive, Velocity, My Music or Radio Off. While driving, tap the radio badge or press T to change stations, N to mute or restore music, and [ or ] for the previous or next song. The default is Alpine FM in Endless and Off in races until you choose a station. Repeat loops one track and takes priority over shuffle.
 - Add Music stores supported audio files in this browser using IndexedDB. Removing a song only removes its browser copy. The independent volume control leaves engine sounds unchanged. The eight instrumentals were generated using Sound. Hosted builds load tracks on demand and the standalone file embeds all eight. Playback uses [Howler.js](https://github.com/goldfire/howler.js) under the MIT license. Run npm run test:radio for playback and persistence checks.
 - Ember Ring offers 2, 3 or 5 continuous laps of a 1.20 km circuit. Changing the lap count keeps the layout. Private duels use fixed courses on Frostpeak Sprint and two-lap Ember Ring.

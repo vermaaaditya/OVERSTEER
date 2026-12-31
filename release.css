@@ -1,0 +1,82 @@
+#menu #settingsButton,#menu #maps,#hud #beams,#skipShot,#lesson,.glassPanel button,.glassPanel select{
+ background:#13283edb;border:1px solid #c7edff40;border-radius:9px;color:white;pointer-events:auto;
+ transform:none;font:800 12px Arial,sans-serif;letter-spacing:.035em;padding:10px;touch-action:manipulation
+}
+#menu #stageNav #maps{font:800 11px monospace;color:#d8eafa;white-space:nowrap}
+#menu #settingsButton{font:20px/1 Arial;margin-left:auto;padding:8px 10px}
+#menu #radio{margin-left:6px}
+#menu #maps:hover,.glassPanel button:hover{background:#396380}
+.glassPanel{box-sizing:border-box;position:fixed;inset:0;margin:auto;color:white;
+ background:linear-gradient(150deg,#233f56ed,#091525ed);border:1px solid #c7edff47;border-radius:22px;
+ box-shadow:0 25px 100px #000a;backdrop-filter:blur(24px);padding:22px;width:min(92vw,500px);max-height:91dvh;overflow:auto;touch-action:pan-y}
+.glassPanel::backdrop{background:#00112596}
+.glassPanel p,.glassPanel small{display:block;font:13px/1.5 Arial;color:#c3d7eb;letter-spacing:.01em}
+#settings label,.panelTop{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:12px}
+.panelTop{font:italic 1000 22px Arial}
+.panelTop button{font-size:20px;padding:5px 12px}
+#settings label{min-height:27px;letter-spacing:.02em;font:700 14px Arial}
+#settings input{accent-color:#ff7231}
+#settings input[type=checkbox]{width:21px;height:21px}
+#settings #audioPick{background:#e44813}
+#mapCards{width:min(94vw,920px)}
+#mapGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}
+#mapGrid button{text-align:left;grid-column:span 2;padding:0 0 13px;overflow:hidden;border-radius:14px}
+#mapGrid button:nth-child(n+4){grid-column:span 3}
+#mapGrid button[aria-pressed=true]{border-color:#ff7b37;background:#66321f}
+#mapGrid svg{display:block;width:100%;height:clamp(80px,17vh,148px);margin-bottom:10px}
+#mapGrid b,#mapGrid small{padding:0 12px}
+#mapGrid b{text-transform:uppercase;font:italic 1000 clamp(14px,2vw,22px) Arial}
+#menu #departure:not([hidden]){align-self:center}
+body.special #menu #departure{display:block;font:900 10px Arial;transform:none;padding:7px;background:#122a43;border:1px solid #86b9d586;border-radius:8px}
+#hud #beams{position:absolute;right:0;top:210px;font-size:10px}
+#hud #beams[aria-pressed=true]{background:#1b68ec;border-color:#9cc9ff}
+#lesson,#skipShot{position:fixed;z-index:9;backdrop-filter:blur(12px)}
+#lesson{bottom:19%;left:50%;transform:translateX(-50%);max-width:85vw;width:max-content}
+#lesson b{margin-left:10px;color:#ffaf80}
+#skipShot{right:4%;bottom:7%}
+#hud #speed{font-variant-numeric:tabular-nums;text-shadow:0 3px 14px #000b}
+#hud #tach em{background:linear-gradient(90deg,#54e6fe 0%,#ffcc6d 72%,#ff5215)}
+#hud #tach.redline{color:#ffae5e}
+#hud #split{font-variant-numeric:tabular-nums}
+#hud #guidance.active{box-shadow:inset 0 -3px var(--accent)}
+body.capture #hud,body.capture #lesson,body.capture #nowPlaying,body.capture #skipShot{visibility:hidden}
+body.capture #hud #touch{visibility:visible;opacity:0}
+body.calm *,body.calm *:before,body.noFlash #menu.resultsView:before{animation:none!important;transition:none!important}
+body.inShot #menu.resultsView{background:transparent;pointer-events:none}
+body.inShot #menu.resultsView:before{display:none}
+body.inShot #menu.resultsView>*{opacity:0!important;pointer-events:none!important;animation:none!important}
+body.inShot #menu.resultsView button{pointer-events:none!important}
+body.inShot #hud{animation:fadeInstruments .45s both;pointer-events:none}
+@keyframes fadeInstruments{to{opacity:0}}
+#menu.resultsView main,#menu.resultsView #headline{animation-delay:0s}
+#menu.resultsView .actions,#menu.resultsView #after{animation-delay:.5s}
+#menu.resultsView #home{right:5%;left:auto}
+@media(max-width:700px),(max-height:520px){
+ #menu #stageNav #maps{font-size:9px;padding:7px 3px}
+ #menu #settingsButton{font-size:16px;padding:6px}
+ #menu #radio{max-width:17vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #hud #beams{top:155px}
+ #mapGrid{gap:6px}
+ .glassPanel{padding:13px}
+ #mapGrid b,#mapGrid small{padding:0 6px}
+ #mapGrid small{font-size:10px}
+ #stageNav{gap:3px}
+ #menu #stageNav button:not(#maps){padding:4px 5px}
+ #lesson{font-size:10px;bottom:33%}
+ body.special #menu main section{gap:5px}
+ body.special #menu #departure{font-size:9px;padding:5px}
+}
+@media(max-width:540px){
+ #mapGrid{grid-template-columns:1fr 1fr}
+ #mapGrid button,#mapGrid button:nth-child(n+4){grid-column:span 1}
+ #mapGrid button:last-child{grid-column:span 2}
+ #menu header strong{font-size:16px}
+ #menu header{left:max(3%,env(safe-area-inset-left));right:max(3%,env(safe-area-inset-right))}
+}
+@media(pointer:coarse){
+ #hud{bottom:max(3%,env(safe-area-inset-bottom));left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right))}
+ #hud #beams{top:103px;padding:9px 11px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #lesson{top:calc(74px + env(safe-area-inset-top));bottom:auto;max-width:62vw;padding:6px 8px;line-height:1.3}
+}

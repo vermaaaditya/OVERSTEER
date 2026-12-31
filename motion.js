@@ -28,7 +28,7 @@ export function motionEffects(d,dt,running){
  const speed=T.MathUtils.smoothstep(d.v,21,45)
  wind.hidden=!running||reduced.matches||speed===0
  if(!running||reduced.matches)return
- cam.position.y-=.17*d.landing**2
+
  if(wind.hidden)return
  if(wind.width!==innerWidth||wind.height!==innerHeight){wind.width=innerWidth;wind.height=innerHeight}
  const w=wind.width,h=wind.height

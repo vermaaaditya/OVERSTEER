@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23132337' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ff541c' d='M9 6h5L7 26H2zm8 0h5l-7 20h-5zm8 0h5l-7 20h-5z'/%3E%3C/svg%3E"><title>Oversteer • Frostpeak</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23132337' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ff541c' d='M9 6h5L7 26H2zm8 0h5l-7 20h-5zm8 0h5l-7 20h-5z'/%3E%3C/svg%3E"><title>Oversteer · Mountain Rally</title><meta name="description" content="Race through snow, mud and coastal cliffs in your browser. Take on a ghost, two rivals, a friend or the endless road.">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#142439;color:white;font:700 14px Arial;overflow:hidden;touch-action:none;user-select:none}body>canvas,#shade{position:absolute;inset:0;z-index:-2}#shade{z-index:-1;background:linear-gradient(90deg,#061632df,transparent 68%),linear-gradient(transparent 65%,#091628ac)}
 header,footer,#hud{position:absolute;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}header{top:5%}footer{bottom:5%;gap:15px;flex-wrap:wrap}strong,h1,button,b{font-weight:1000;font-style:italic;letter-spacing:-.055em}strong{font-size:clamp(21px,2.3vw,42px)}i{display:inline-block;transform:skew(-22deg);background:#ff5923;width:.27em;box-shadow:-.37em 0 #ff5923,-.74em 0 #ff5923;height:.75em;margin:0 .35em 0 .9em}
@@ -270,14 +270,12 @@ button:hover,#reset:hover{background:#ff713c}
 </div>
 </div>
 <script>
-if(new URLSearchParams(location.search).get('track')==='ember'){
- document.querySelector('.introbrand small').textContent='EMBER RING  /  WINTER SERIES'
-
-}
+const stageNames={snow:'Frostpeak',dry:'Pinecrest',ember:'Ember Ring',mud:'Blackwater',coast:'Azure Coast'}
+document.querySelector('.introbrand small').textContent=(stageNames[new URLSearchParams(location.search).get('track')]||'Frostpeak')+' / RALLY SERIES'
 document.documentElement.classList.toggle('ember',new URLSearchParams(location.search).get('track')==='ember')
 window.setTimeout(function(){
  const s=document.getElementById('loadstate')
- if(s)s.textContent='BUILDING THE MOUNTAIN'
+ if(s)s.textContent='SETTING UP THE ROAD'
 },1100)
 window.addEventListener('error',function(){
  const s=document.getElementById('loadstate')
@@ -288,9 +286,9 @@ window.addEventListener('error',function(){
 <button id="hostRoom">CREATE ROOM</button>
 <div><input id="roomCode" maxlength="6" placeholder="CODE" aria-label="Room code" autocomplete="off"><button id="joinRoom">JOIN</button></div>
 <output id="roomStatus" aria-live="polite"></output><p>Unranked race. Static builds use PeerJS and may share your IP with your rival. Leaving ends your race.</p></dialog>
-<div id="menu"><div id="ticker" aria-label="Soon on Roblox"><div aria-hidden="true"><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small><small>/// &nbsp; SOON ON ROBLOX</small></div></div><header><strong><i></i>OVERSTEER</strong><div id="gfx"><div id="meters"><output id="fps">–</output> FPS <em id="ms"></em></div><label for="quality">GRAPHICS</label><select id="quality" aria-label="Graphics preset" title="Graphics preset · G to cycle"></select><small>G</small></div></header>
+<div id="menu"><header><strong><i></i>OVERSTEER</strong><button id="settingsButton" aria-label="Settings">⚙</button><div id="gfx"><div id="meters"><output id="fps">–</output> FPS <em id="ms"></em></div><label for="quality">GRAPHICS</label><select id="quality" aria-label="Graphics preset" title="Graphics preset · G to cycle"></select><small>G</small></div></header>
 <main><div id="field"><div id="nativeSetup"><label>STAGE<select id="track" aria-label="Course"><option value="snow">FROSTPEAK</option><option value="dry">PINECREST</option><option value="ember">EMBER RING</option></select></label><label>FORMAT<select id="format"><option value="sprint">SPRINT</option><option value="endless">ENDLESS</option></select></label><a id="returnStage" href="?track=snow">‹ RALLY STAGES</a><label>RIVALS<select id="opponents" aria-label="Race mode"><option value="0">SOLO TIME TRIAL</option><option value="1">2 BOTS · ROOKIE</option><option value="2" selected>2 BOTS · CLUB</option><option value="3">2 BOTS · EXPERT</option><option value="4">1V1 ONLINE</option></select></label></div>
-<div id="stageNav"><button id="prevTrack" aria-label="Previous stage">‹</button><small>STAGE <b id="stageNo"></b> / 03</small><button id="nextTrack" aria-label="Next stage">›</button></div>
+<div id="stageNav"><button id="prevTrack" aria-label="Previous stage">‹</button><button id="maps" aria-label="Choose stage">STAGES <b id="stageNo"></b> / 05</button><button id="nextTrack" aria-label="Next stage">›</button></div>
 <div class="choices" id="lengths" role="group" aria-label="Race length"><button data-format="sprint">SPRINT</button><button data-format="endless">ENDLESS</button></div>
 </div><div id="podium" hidden><div id="venue"></div><div id="headline"></div></div><label id="tag" hidden>01 &nbsp; / &nbsp; ALPINE TIME TRIAL</label><h1 id="title">FROSTPEAK</h1>
 <small id="conditions">2.40 KM &nbsp; • &nbsp; PACKED SNOW &nbsp; • &nbsp; −8°C</small>
@@ -316,7 +314,25 @@ window.addEventListener('error',function(){
  <div class="orbit"><small>ORBIT</small><input id="rotate" aria-label="Camera orbit" type="range" min="-180" max="180" value="-46"><button id="zoom" title="Zoom toggle">＋</button></div>
  <small id="inspectHint">DRAG TO ROTATE &nbsp; / &nbsp; SCROLL TO ZOOM</small>
  </div>
-</aside><div id="hud" hidden><span><small id="lap">STAGE TIME</small><b id="timer"></b><button id="checkpoint" title="Recover at checkpoint (Q)"></button></span><div id="guidance"><svg id="turnIcon" viewBox="0 0 60 60" role="img"><path/></svg><span><b id="note"></b><small id="metres"></small></span><div id="then">THEN<svg id="nextIcon" viewBox="0 0 60 60" role="img"><path/></svg></div><progress max="2400" id="bar"></progress></div><button style="pointer-events:auto" id="pause">Ⅱ</button><button id="camera">C / CHASE</button><small id="tach"></small><div id="position" hidden><strong id="place"></strong><div id="gaps"></div></div><small id="launch" hidden>ACCELERATE TO START</small><div id="alerts"><small id="airtime"></small><small id="ice" hidden>ICE</small><small id="split"></small><small id="drift"></small></div><button id="stageMap" title="Stage map · M"><canvas id="route"></canvas><small>M ＋</small></button><b id="speed"></b><button id="nitro" aria-label="Use boost">BOOST · 0</button><div id="touch"><div id="steering"><button data-k="KeyA" aria-label="Steer left">❮</button><button data-k="KeyD" aria-label="Steer right">❯</button></div><div id="pedals"><button data-k="Space">DRIFT</button><button data-k="KeyS">BRAKE</button><button data-k="KeyW">GAS</button></div></div></div>
+</aside><div id="hud" hidden><span><small id="lap">STAGE TIME</small><b id="timer"></b><button id="checkpoint" title="Recover at checkpoint (Q)"></button></span><div id="guidance"><svg id="turnIcon" viewBox="0 0 60 60" role="img"><path/></svg><span><b id="note"></b><small id="metres"></small></span><div id="then">THEN<svg id="nextIcon" viewBox="0 0 60 60" role="img"><path/></svg></div><progress max="2400" id="bar"></progress></div><button style="pointer-events:auto" id="pause">Ⅱ</button><button id="camera">C / CHASE</button><small id="tach"></small><div id="position" hidden><strong id="place"></strong><div id="gaps"></div></div><small id="launch" hidden>ACCELERATE TO START</small><div id="alerts"><small id="airtime"></small><small id="ice" hidden>ICE</small><small id="split"></small><small id="drift"></small></div><button id="stageMap" title="Stage map · M"><canvas id="route"></canvas><small>M ＋</small></button><button id="beams" aria-pressed="false" aria-label="High beams" title="High beams · H">HIGH</button><b id="speed"></b><button id="nitro" aria-label="Use boost">BOOST · 0</button><div id="touch"><div id="steering"><button data-k="KeyA" aria-label="Steer left">❮</button><button data-k="KeyD" aria-label="Steer right">❯</button></div><div id="pedals"><button data-k="Space">DRIFT</button><button data-k="KeyS">BRAKE</button><button data-k="KeyW">GAS</button></div></div></div>
+<button id="skipShot" hidden>Skip  ›</button>
+<button id="lesson" hidden>W / ↑ Gas · A D Steer · Space Drift · Q Recover <b>×</b></button>
+<dialog id="mapCards" class="glassPanel">
+ <div class="panelTop">SELECT STAGE <button data-close aria-label="Close stages">×</button></div>
+ <div id="mapGrid"></div><small>Fresh roads on selection. Rematch keeps your route.</small>
+</dialog>
+<dialog class="glassPanel" id="settings">
+ <div class="panelTop">SETTINGS <button data-close aria-label="Close settings">×</button></div>
+ <label>Graphics<select id="graphicsPick"></select></label>
+ <label>Camera<select id="viewPick"><option value="0">Chase</option><option value="1">Low</option><option value="2">Hood</option><option value="3">Aerial</option><option value="4">Cinema</option></select></label>
+ <label>Shake <input id="shake" type="range" min="0" max="100"><output id="shakePct"></output></label>
+ <label>Reduced motion<input id="reduced" type="checkbox"></label>
+ <label>Reduce flashes<input id="flash" type="checkbox"></label>
+ <label>Hide driving HUD · F<input id="captureMode" type="checkbox"></label>
+ <button id="audioPick">Radio & audio mixer</button> <button id="showHelp">Driving tips</button>
+ <p>WASD or arrows · Space drift · B boost · Q recover · R retry · C camera · M map · H high beams · Esc pause</p>
+ <p>Gamepad · Left stick steer · RT gas · LT brake · A drift / start · B boost · X recover · Y camera · RB high beams · Start pause</p>
+</dialog>
 <button hidden id="radio" aria-label="Radio"></button>
 <aside hidden id="nowPlaying" role="status"></aside>
 <dialog id="radioPanel" aria-labelledby="radioHeading">
