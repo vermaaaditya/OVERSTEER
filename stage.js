@@ -16,6 +16,12 @@ const renderer=new T.WebGLRenderer({powerPreference:'high-performance'})
 document.body.append(renderer.domElement)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 const post=makePost(renderer,scene,cam)
+export const overlay=post.layer
+// Draw nearby opaque surfaces first. Preserve explicit render order and batch
+// by material inside depth bands to avoid excessive shader state changes.
+function band(z){return z<.984?0:z<.996?1:z<.9985?2:3}
+renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
+ band(a.z)-band(b.z)||a.material.id-b.material.id||a.z-b.z||a.id-b.id)
 // Fixed rendering budgets so different runs can be compared at the same size.
 const presets={
  Low:    {scale:.66,cap:1024,range:136,near:0, mid:45, shadow:0,   hz:0, lake:224,lakeHz:12,probe:1.2, flakes:420, samples:0,ao:0,blur:false},
@@ -24,16 +30,23 @@ const presets={
  Ultra:  {scale:1.2,cap:2880,range:300,near:65,mid:140,shadow:2048,hz:60,lake:832,lakeHz:60,probe:.115,flakes:2100,samples:4,ao:9,blur:true}
 }
 export const presetNames=Object.keys(presets)
-let quality=presets.High
+let quality=presets.High,ratio=1
+export function resolutionRatio(value){
+ if(value===ratio)return
+ ratio=value
+ resize()
+}
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
  const scale=Math.min(devicePixelRatio*quality.scale,quality.cap/innerWidth,quality.cap*.8/innerHeight)
- renderer.setPixelRatio(scale)
- renderer.setSize(innerWidth,innerHeight);post.resize(quality)
+ renderer.setDrawingBufferSize(innerWidth,innerHeight,scale*ratio)
+ renderer.domElement.style.width=innerWidth+'px'
+ renderer.domElement.style.height=innerHeight+'px'
+ post.resize(quality)
 }
 onresize=resize
 export function setGraphics(name){
- quality=presets[name]||presets.High
+ quality=presets[name]||presets.High;ratio=1
  const size=quality.shadow
  renderer.shadowMap.enabled=sun.castShadow=!!size
  if(sun.shadow.mapSize.x!==size){
@@ -418,10 +431,39 @@ const proxyMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 const floor=new T.Mesh(new T.PlaneGeometry(210,210),new T.MeshBasicMaterial({color:0xb4c7dd}))
 floor.rotation.x=-Math.PI/2;proxy.add(floor)
 const stone=new T.MeshStandardMaterial({flatShading:true})
+// One conservative bound per tree covers all three branch meshes. Keep the
+// full instance list for shadows and reflections, which have different views.
+const pineBounds=new T.Sphere()
+for(const model of [pine,midPine,farPine]){
+ model.computeBoundingSphere()
+ pineBounds.union(model.boundingSphere)
+}
+function treeList(mesh,list){
+ const matrices=mesh.instanceMatrix,colors=mesh.instanceColor
+ const bounds=list.map(([matrix])=>pineBounds.clone().applyMatrix4(matrix).translate(localOrigin))
+ const indices=new Int32Array(list.length).fill(-1)
+ mesh.instanceMatrix=matrices.clone().setUsage(T.DynamicDrawUsage)
+ mesh.instanceColor=colors.clone().setUsage(T.DynamicDrawUsage)
+ return (frustum,reflecting)=>{
+  let count=0,changed=false
+  for(let i=0;i<bounds.length;i++){
+   if(!reflecting&&!frustum.intersectsSphere(bounds[i]))continue
+   if(indices[count]!==i){
+    indices[count]=i
+    mesh.instanceMatrix.copyAt(count,matrices,i)
+    mesh.instanceColor.copyAt(count,colors,i)
+    changed=true
+   }
+   count++
+  }
+  mesh.count=count
+  if(changed)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+ }
+}
 function flushBatches(){
 for(const chunk of chunks.values()){
  const group=new T.Group();group.position.copy(localOrigin);scene.add(group)
- let trees,reflection
+ let trees,reflection,selectTrees
  for(const [g,list] of chunk){
   const m=new T.InstancedMesh(g,g===pine?treeMat:g===rock?stone:g===lens?markerMat:objectMat,list.length)
   list.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,col)})
@@ -435,10 +477,11 @@ for(const chunk of chunks.values()){
    reflection=new T.InstancedMesh(farPine,proxyMat,list.length)
    reflection.instanceMatrix=m.instanceMatrix;reflection.instanceColor=m.instanceColor
    reflection.position.copy(localOrigin);proxy.add(reflection)
+   selectTrees=treeList(trees,list)
   }
  }
  const bounds=new T.Box3().setFromObject(group)
- groups.push({group,trees,reflection,bounds})
+ groups.push({group,trees,reflection,bounds,selectTrees})
 }
 
 chunks.clear()
@@ -492,8 +535,20 @@ function streamRoad(s){
  seed=previous
  activePage=page;activeOrigin=originVersion
 }
-const peaks=new T.Group();scene.add(peaks)
+const peaks=new T.Group();peaks.renderOrder=100;scene.add(peaks)
 const peakMaterial=new T.MeshStandardMaterial({flatShading:true,vertexColors:true,side:T.DoubleSide})
+// These immutable matte materials have roughness 1 and metalness 0. At
+// roughness 1 both PMREM samples use the normal at the coarsest mip.
+function matte(shader){
+ shader.fragmentShader=shader.fragmentShader
+  .replace('#include <metalnessmap_fragment>', 'const float metalnessFactor=0.;')
+  .replace('#include <roughnessmap_fragment>', 'const float roughnessFactor=1.;')
+  .replace('#include <lights_fragment_maps>',T.ShaderChunk.lights_fragment_maps
+   .replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )','getIBLIrradiance( geometryNormal ) * RECIPROCAL_PI'))
+  .replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin
+   .replaceAll('RE_Direct( directLight,','if ( directLight.visible ) RE_Direct( directLight,'))
+}
+for(const material of [treeMat,stone,objectMat,peakMaterial])material.onBeforeCompile=matte
 // Divide the skyline into wedges. Three culls each wedge for each camera.
 for(let layer=0;layer<2;layer++){
  const heights=17,width=34,parts=12
@@ -562,7 +617,7 @@ const snow=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({
 snow.geometry.setAttribute('position',new T.BufferAttribute(flakes,3))
 snow.frustumCulled=false;scene.add(snow)
 
-const probe=new T.WebGLCubeRenderTarget(64,{type:T.HalfFloatType})
+const probe=new T.WebGLCubeRenderTarget(64,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
 const mirror=new T.CubeCamera(.25,560,probe)
 export const reflections=probe.texture
 const view=new T.Frustum(),vp=new T.Matrix4(),shadowReach=new T.Box3()
@@ -638,11 +693,18 @@ export function render(dt,d,car,seconds=0,nightStart=false){
   group.visible=visible
   if(reflection)reflection.visible=distance<69
   if(!visible)continue
-  if(trees)trees.geometry=distance<quality.near?pine:distance<quality.mid?midPine:farPine
-  for(const m of group.children)m.castShadow=shadows&&m!==trees
+  if(trees){
+   trees.geometry=distance<quality.near?pine:distance<quality.mid?midPine:farPine
+   item.selectTrees(view,lakePass)
+  }
+  if(item.shadows!==shadows){
+   for(const m of group.children)m.castShadow=shadows&&m!==trees
+   item.shadows=shadows
+  }
  }
  for(const tile of terrain){
-  tile.visible=tile.userData.bounds.distanceToPoint(pos)<quality.range
+  const bounds=tile.userData.bounds
+  tile.visible=bounds.distanceToPoint(pos)<quality.range&&(lakePass||view.intersectsBox(bounds))
  }
  // Keep the light transform and shadow map synchronized between updates.
  if(shadowTime>=1/quality.hz||sun.target.position.distanceToSquared(pos)>225||d.impact>.15){

@@ -28,11 +28,23 @@ export const car=new T.Group(),body=new T.Group(),wheels=[]
 const shell=new T.Group()
 scene.add(car);car.add(body);body.add(shell)
 const standard=(color,metalness=.15,roughness=.42)=>new T.MeshStandardMaterial({color,metalness,roughness})
-const paint=new T.MeshPhysicalMaterial({color:0xf54213,clearcoat:1,clearcoatRoughness:.11,metalness:.52,roughness:.21,envMap:reflections})
+const paint=new T.MeshPhysicalMaterial({color:0xf54213,clearcoat:1,clearcoatRoughness:.11,metalness:.52,roughness:.21})
 // Paint contamination is evaluated in panel space so the splatters follow
 // the chassis. Share one uniform across the shell, skirts and arch flares.
 const residue={value:new T.Vector2()}
+// Three's general PMREM path rebuilds a 256px GGX convolution for every
+// 64px moving probe. Use the probe's native mip chain for glossy highlights,
+// keeping the full scene PMREM for diffuse lighting and rough surface dirt.
+function liveReflections(shader){
+ shader.uniforms.bodyProbe={value:reflections}
+ const lighting=T.ShaderChunk.envmap_physical_pars_fragment.replace(
+  'textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) )',
+  'textureLod( bodyProbe, reflectVec, log2(1.0 + 63.0 * roughness * roughness) )'
+ )
+ shader.fragmentShader='uniform samplerCube bodyProbe;\n'+shader.fragmentShader.replace('#include <envmap_physical_pars_fragment>',lighting)
+}
 paint.onBeforeCompile=shader=>{
+ liveReflections(shader)
  shader.uniforms.residue=residue
  shader.vertexShader='varying vec3 panelPos;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n panelPos=position;')
  shader.fragmentShader='varying vec3 panelPos; uniform vec2 residue;\n'+shader.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
@@ -47,7 +59,7 @@ paint.onBeforeCompile=shader=>{
  `)
 }
 const black=standard(0x10131a),silver=standard(0xa9aab1,.79,.26),dark=standard(0x272b31,.62),white=standard(0xf4f4ee)
-const glass=standard(0x263646,.8,.115);glass.envMap=reflections
+const glass=standard(0x263646,.8,.115);glass.onBeforeCompile=liveReflections
 const rear=standard(0x700304,.17,.22),front=standard(0xf1fcff)
 rear.emissive.setHex(0xff2511);front.emissive.setHex(0xccedff);front.emissiveIntensity=3
 const rubber=standard(0x17191e,0,.78);rubber.normalMap=normalMap

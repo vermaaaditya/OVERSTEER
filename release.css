@@ -80,3 +80,40 @@ body.inShot #hud{animation:fadeInstruments .45s both;pointer-events:none}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
  #lesson{top:calc(74px + env(safe-area-inset-top));bottom:auto;max-width:62vw;padding:6px 8px;line-height:1.3}
 }
+
+/* Starting gantry stays clear of the pace note and the touch pedals. */
+#hud #launch{
+ --signal:#ff4d2e;position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);
+ display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:3;
+ font-size:clamp(60px,13vh,128px);line-height:.96;white-space:nowrap
+}
+#hud #launch[hidden]{display:none}
+#launch .gantry{
+ width:fit-content;justify-content:center;display:flex;gap:.15em;background:linear-gradient(165deg,#2c4052,#060f1d 80%);
+ border:1px solid #b9d7e683;border-radius:.12em;padding:.068em .16em;
+ box-shadow:0 .06em .18em #02112288
+}
+.gantry i{
+ width:.19em;height:.19em;border-radius:50%;background:#152332;
+ box-shadow:0 0 0 .028em #020c16,inset 0 2px 5px #000a
+}
+#hud #launch[data-beat="0"]{--signal:#4dffc4}
+#launch .gantry i:first-child,#launch:not([data-beat="3"]) i:nth-child(2),
+#launch:is([data-beat="1"],[data-beat="0"]) i:last-child{
+ background:radial-gradient(circle at 42% 33%,white 1%,var(--signal) 48%,#0006 150%);
+ box-shadow:0 0 0 .022em #04121e,0 0 .14em var(--signal)
+}
+#launch #startNumber{
+ position:relative;display:block;font:italic 1000 1em/.94 Arial,sans-serif;letter-spacing:-.065em;
+ color:white;padding-right:.07em;text-shadow:.025em .035em var(--signal),0 .06em .18em #00101def
+}
+#startNumber:before,#startNumber:after{
+ content:"";position:absolute;top:43%;width:.65em;height:.12em;transform:skew(-28deg);
+ background:repeating-linear-gradient(90deg,var(--signal) 0 .07em,transparent .07em .1em);
+ mask-image:linear-gradient(90deg,transparent,#000)
+}
+#startNumber:before{right:115%}
+#startNumber:after{left:115%;transform:skew(-28deg) scaleX(-1)}
+@media(max-height:520px){
+ #hud #launch{top:41%;font-size:clamp(42px,13vh,64px)}
+}

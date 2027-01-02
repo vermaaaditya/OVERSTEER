@@ -14,24 +14,51 @@ import raceCss from './race.css?inline'
 document.head.appendChild(document.createElement('style')).textContent=raceCss
 import {navigate,mapSize} from './navigation.js'
 import {initPhase3} from "./phase3.js"
-import {scene,prewarm,setStageDry,showRoom,cam,render,V,point,setGraphics,presetNames} from './stage.js'
+import {scene,prewarm,setStageDry,showRoom,cam,render,V,point,resolutionRatio,setGraphics,presetNames} from './stage.js'
 import {drive,reset,step,heading,grade} from './physics.mjs'
 import {grid,advanceGrid,place,standings,difficulties} from "./rivals.mjs"
 import {car,rivalModels,ghost,configure,garagePose,animateCar,importCar} from './car.js'
 import {press,resetSnow} from './snow.js'
 import {spray,clearSpray} from './fx.js'
-import {mix,mute,soundStart,victory} from './audio.js'
+import {mix,mute,soundStart,victory,startCue} from './audio.js'
 const $=id=>document.getElementById(id),keys=new Set()
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{console.warn('Local storage unavailable')}}
 const gfx=$('gfx'),selector=$('quality')
 for(const name of presetNames)selector.add(new Option(name,name))
 let frames=0,windowStart=0,warmup=2
+let adaptive=read('adaptive-resolution','off')==='on',renderRatio=1,stableWindows=0
+$('adaptive').value=adaptive?'on':'off'
+$('adaptive').onchange=()=>{
+ adaptive=$('adaptive').value==='on'
+ save('adaptive-resolution',$('adaptive').value)
+ renderRatio=1;stableWindows=0;resolutionRatio(1)
+}
+// Use half-second windows and hysteresis. Keep individual long frames (shader
+// compilation, background tabs) from triggering repeated target reallocations.
+function pace(fps){
+ if(!adaptive||document.hidden||waiting||fps<5)return
+ const target=selector.value==='Ultra'?30:60
+ const minimum=selector.value==='Ultra'?.56:.72
+ let next=renderRatio
+ if(fps<target*.965){
+  next=Math.max(minimum,renderRatio*Math.max(.7,Math.min(.92,Math.sqrt(fps/target)*.94)))
+  stableWindows=0
+ }else if(fps>=target*.997&&renderRatio<1){
+  if(++stableWindows>=(target===60?30:12)){
+   next=Math.min(1,renderRatio+.04);stableWindows=0
+  }
+ }else stableWindows=0
+ if(next!==renderRatio){
+  renderRatio=next;resolutionRatio(next);warmup=2
+ }
+}
 function resetMeter(){
  frames=0;windowStart=0;warmup=2;$('fps').textContent='–';$('ms').textContent=''
 }
 function chooseQuality(name){
  selector.value=presetNames.includes(name)?name:'High'
+ renderRatio=1;stableWindows=0
  setGraphics(selector.value)
  save('graphics-preset',selector.value)
  resetMeter()
@@ -43,6 +70,7 @@ function updateMeter(now){
  const elapsed=now-windowStart
  ++frames
  if(elapsed<550)return
+ pace(frames*1000/elapsed)
  $('fps').textContent=Math.round(frames*1000/elapsed)
  $('ms').textContent=(elapsed/frames).toFixed(1)+' ms'
  frames=0;windowStart=now
@@ -166,7 +194,21 @@ $('prevTrack').onclick=()=>pick(track,track.options[(track.selectedIndex+maps.le
 $('nextTrack').onclick=()=>pick(track,track.options[(track.selectedIndex+1)%maps.length].value)
 
 const models=rivalModels(grid(2).map(b=>b.color))
-let bots=[],waiting=false
+let bots=[],waiting=false,countdown=0
+function startLights(beat){
+ const lights=$('launch')
+ if(lights.dataset.beat===String(beat))return
+ lights.dataset.beat=beat
+ $('startNumber').textContent=beat||'GO!'
+ if(!ui.prefs.reduced&&!ui.prefs.flash){
+  $('startNumber').animate([
+   {opacity:.2,transform:'translateY(8px) scale(.74)'},
+   {opacity:1,transform:'translateY(0) scale(1.08)',offset:.42},
+   {opacity:1,transform:'scale(1)'}
+  ],{duration:245,easing:'ease-out'})
+ }
+ startCue(beat)
+}
 function updateRivals(dt){
  for(const [i,model] of models.entries()){
   const b=bots[i],car=model.root
@@ -190,7 +232,6 @@ function raceHud(){
  if(duel.active){
   $('gaps').hidden=duel.left
   $('place').textContent=duel.left?'RIVAL LEFT':'P'+place(bots,d.s)+' / 2'
-  $('launch').textContent=Math.ceil(duel.remaining/1000)||'GO'
  }
  if(!bots.length)return
  if(!duel.active)$('gaps').hidden=false
@@ -298,6 +339,7 @@ const ui=setupUI({
 })
 $('skipShot').onclick=()=>{skip=true}
 function show(state){
+ resolutionRatio(state==='run'?renderRatio:1)
  document.body.classList.remove('inShot')
  $('skipShot').hidden=true
  ui.enter(state)
@@ -354,9 +396,11 @@ function start(retry=false,rival=null,x=0){
  d=reset();time=until=acc=0;landTime=5;launchAt=0;trace=[];resetSnow();clearSpray();career.start();event=newEvent(laps);$('bar').max=endless?1:totalLength
  mapSize(false);bots=rival?[rival]:grid(level);waiting=bots.length>0
  d.x=x
- $('timer').textContent=endless?'0.00 KM':fmt(0)
+ hudText('timer',endless?'0.00 KM':fmt(0))
  $('bar').value=0;nextHud=0
- $('launch').textContent='ACCELERATE TO START'
+ delete $('launch').dataset.beat
+ countdown=waiting?3:0
+ if(waiting)startLights(3)
  driftSeconds=lastCrash=crashPulse=0;inSlide=false
  }
  raceHud();snap=true;last=performance.now();show('run')
@@ -422,8 +466,9 @@ function tick(){
  const held=touches.size?new Set([...keys,...touches.values()]):keys
  const gas=held.has('KeyW')||held.has('ArrowUp')?1:ui.input.gas,brake=held.has('KeyS')||held.has('ArrowDown')?1:ui.input.brake,hb=held.has('Space')||ui.input.drift
  if(waiting){
-  if(duel.active?duel.remaining>0:!gas)return
-  waiting=false;launchAt=.8;$('launch').hidden=false;$('launch').textContent='GO'
+  countdown=duel.active?duel.remaining/1000:Math.max(0,countdown-step)
+  if(countdown>1e-6){startLights(Math.min(3,Math.ceil(countdown-1e-6)));return}
+  waiting=false;launchAt=.8;startLights(0)
  }
  let input=ui.input.steer
  // The newest direction wins when adjacent key presses overlap.
@@ -544,6 +589,15 @@ function camera(dt){
  }
  cam.updateProjectionMatrix()
 }
+const speedText=document.createTextNode(''),rpmText=document.createTextNode('')
+const revBar=document.createElement('em'),unit=document.createElement('small')
+unit.textContent='KM/H'
+$('speed').replaceChildren(speedText,unit)
+$('tach').replaceChildren(rpmText,revBar)
+function hudText(id,text){
+ const node=$(id)
+ if(node.textContent!==text)node.textContent=text
+}
 let nextHud=0,last=performance.now()
 function frame(now){
  if(mode!=='run'&&mode!=='finish'&&now!==last&&now-last<42){requestAnimationFrame(frame);return}
@@ -554,9 +608,9 @@ function frame(now){
  updateMeter(now);acc+=dt
  while(acc>=step&&mode==='run'){tick();acc-=step}
  d.dry=dry;const {s,v,rpm,gear}=d
- $('timer').textContent=endless?(s/1000).toFixed(2)+' KM':fmt(time);$('bar').value=distance(d)
- $('checkpoint').textContent=endless?'CP '+event.passed:'CP '+event.passed+'/'+(totalLength/600)
- $('airtime').textContent=event.air>.1&&time<event.airUntil?'AIR '+event.air.toFixed(2)+' S':''
+ hudText('timer',endless?(s/1000).toFixed(2)+' KM':fmt(time));$('bar').value=distance(d)
+ hudText('checkpoint',endless?'CP '+event.passed:'CP '+event.passed+'/'+(totalLength/600))
+ hudText('airtime',event.air>.1&&time<event.airUntil?'AIR '+event.air.toFixed(2)+' S':'')
  const ref=pb?.trace[Math.floor(time*20)]
  const delta=ref&&!bots.length&&!endless&&time>2?Math.round(d.s-ref[0]):0
  navigate(d,bots,time<until?split:delta?(delta>0?'+':'')+delta+' M  /  GHOST':'',now)
@@ -565,14 +619,15 @@ function frame(now){
  if(circuit)$('lap').textContent='LAP '+Math.min(laps,1+Math.floor(s/lap))+' / '+laps
  if(endless){
   const gap=section(s).lip-s
-  $('lap').textContent=gap>=0&&gap<100?'JUMP  ·  '+Math.ceil(gap)+' M':s<250?'FREE DRIVE':(mud?['CEDAR TRAIL','TIMBER BRIDGE','LAKE BASIN','WETLANDS']:coast?['OCEAN ROAD','CLIFFSIDE','SALT POINT','HEADLAND']:['PINE PASS','HIGH MEADOW','STONE GORGE','SUNSET VILLAGE'])[Math.round(s/600)%4]
+  hudText('lap',gap>=0&&gap<100?'JUMP  ·  '+Math.ceil(gap)+' M':s<250?'FREE DRIVE':(mud?['CEDAR TRAIL','TIMBER BRIDGE','LAKE BASIN','WETLANDS']:coast?['OCEAN ROAD','CLIFFSIDE','SALT POINT','HEADLAND']:['PINE PASS','HIGH MEADOW','STONE GORGE','SUNSET VILLAGE'])[Math.round(s/600)%4])
  }
  $('nitro').classList.toggle('charged',!!(d.charges||d.boost))
- $('nitro').textContent=d.boost?'BOOST '+d.boost.toFixed(1):'BOOST '+(matchMedia('(pointer:coarse)').matches?'':'[B] ')+d.charges+'/2'
- $('drift').textContent=crashPulse>.16?'IMPACT':inSlide?'DRIFT   '+driftSeconds.toFixed(1)+' s':d.scrape>.4?(mud?'MUD BANK':dry?'ROADSIDE':'SNOWBANK'):''
- $('speed').innerHTML=Math.round(v*3.6)+' <small>KM/H</small>'
+ hudText('nitro',d.boost?'BOOST '+d.boost.toFixed(1):'BOOST '+(matchMedia('(pointer:coarse)').matches?'':'[B] ')+d.charges+'/2')
+ hudText('drift',crashPulse>.16?'IMPACT':inSlide?'DRIFT   '+driftSeconds.toFixed(1)+' s':d.scrape>.4?(mud?'MUD BANK':dry?'ROADSIDE':'SNOWBANK'):'')
+ speedText.data=Math.round(v*3.6)+' '
  $('tach').classList.toggle('redline',rpm>6600)
- $('tach').innerHTML='G'+gear+' &nbsp; '+Math.round(rpm/10)*10+' RPM<em style="transform:scaleX('+rpm/7500+')"></em>'
+ rpmText.data='G'+gear+'   '+Math.round(rpm/10)*10+' RPM'
+ revBar.style.transform='scaleX('+rpm/7500+')'
  }
  if(mode==='run'){mix(d);press(d)}
  const f=time*20,i=Math.floor(f),p=pb?.trace[i],q=pb?.trace[i+1]

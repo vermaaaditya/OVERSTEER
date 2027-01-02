@@ -25,7 +25,7 @@ References from Stanford's Dynamic Design Lab
 - [Towards Automated Vehicle Control Beyond the Stability Limits](https://ddl.stanford.edu/publications/journal/towards-automated-vehicle-control-beyond-stability-limits-drifting-along) distinguishes path control through velocity direction from sideslip control through yaw acceleration.
 
 ## Race mode
-Choose Solo Time Trial or race two AI drivers on Rookie, Club or Expert. Club is the default. Accelerate to launch the three cars and start the clock in bot races. Kai drives the gold R4 and Mira drives the blue R4. Arrows beside each name show whether that driver is ahead or behind, followed by the distance in metres. Run Details lists finish times or the remaining distance when you crossed the line.
+Choose Solo Time Trial or race two AI drivers on Rookie, Club or Expert. Club is the default. Bot races and private duels start on a three-light countdown. The announcer uses four original clips generated locally with Fish Audio S2 Pro and plays through the SFX mixer. No runtime speech model or API key is needed. Hold the throttle before green to launch immediately. The clock stays at zero until GO. Solo time trials and Endless drives start immediately. Kai drives the gold R4 and Mira drives the blue R4. Arrows beside each name show whether that driver is ahead or behind, followed by the distance in metres. Run Details lists finish times or the remaining distance when you crossed the line.
 
 The rivals use the same fixed-step Jolt simulation as the player. They brake for corners and ice and take separate lines when passing. Cars can pass through each other without contact. Snowbanks still affect handling. Bot times stay out of the leaderboards. Solo mode brings back your best-run ghost.
 
@@ -88,7 +88,7 @@ Run node profile.mjs sample against the dev server on port 5182, with a test-out
 | Forest at 360 m | 524 / 116 | 684,512 / 224,993 |
 | Icy lake at 904 m | 477 / 117 | 589,564 / 162,261 |
 
-Distant trees, car reflections and shadow geometry use simpler meshes. Preset resolutions remain fixed until you switch presets or resize the window. The handbrake reaches 90% engagement after 9 simulation ticks (75 ms at 120 Hz). Regular left/right input retains the previous ramp.
+Distant trees, car reflections and shadow geometry use simpler meshes. Resolution is fixed by default. In Settings, select Adaptive resolution → On to target 60 FPS on Medium or 30 FPS on Ultra. The internal render size can decrease under sustained load, which can soften fine detail. The HUD, shadows, reflections, MSAA, scenery and physics retain their original settings. The handbrake reaches 90% engagement after 9 simulation ticks (75 ms at 120 Hz). Regular left/right input retains the previous ramp.
 
 ## Graphics and steering
 Use the Graphics list on the title screen or the preset selector beneath Pause. G cycles presets while driving. High is the initial setting. FPS and mean frame time in milliseconds use actual animation timestamps during the run. The display skips two frames after each change, then averages over at least 550 ms. Compare the same stretch with the same camera, browser zoom and window size. Presets also control draw distance, tree detail, snow count, reflections and anti-aliasing.
@@ -99,6 +99,8 @@ Use the Graphics list on the title screen or the preset selector beneath Pause. 
 | Medium | 85% | 1440 | 768 | 3 | Off |
 | High | 100% | 1920 | 1024 | 6 | On |
 | Ultra | 120% | 2880 | 2048 | 9 | On |
+
+Run `node performance.mjs fixed 1920 dry 12` and `node performance.mjs adaptive 1920 dry 12 on` after building, with CHROME_PATH pointing to Chrome. The benchmark uses a fixed route and records frame intervals, render dimensions, screenshots and the 95th and 99th percentile frame times under `test-output`.
 
 The rendering height is also limited to 80% of the maximum width. A/D and the arrow keys use the most recent direction when keys overlap. Snowbanks slow outward motion and rotate the chassis through contact forces. Steering and braking still run at 120 simulation steps per second on all graphics presets.
 

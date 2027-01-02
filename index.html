@@ -129,7 +129,6 @@ button:hover,#reset:hover{background:#ff713c}
 #position{position:absolute;left:0;top:84px;padding:8px 12px;background:#06162dd6;border-left:3px solid #ff612d}
 #place{font-size:19px}
 #gaps{font:700 12px monospace;white-space:pre;line-height:1.6;margin-top:4px}
-#launch{position:absolute;left:50%;top:66%;transform:translateX(-50%);white-space:nowrap;background:#081729de;border-bottom:3px solid #ff5923;padding:10px 14px}
 @media(max-width:660px),(max-height:490px){
  #position{top:56px;padding:4px 6px}#place{font-size:14px}#gaps{font-size:10px;margin-top:0}
  #field{font-size:10px}#opponents{padding:4px;font-size:11px}
@@ -153,7 +152,6 @@ button:hover,#reset:hover{background:#ff713c}
 #stageMap:hover small{background:#df4a1b}
 #stageMap.expanded{left:50%;bottom:0;transform:translateX(-50%);width:min(75vw,740px);height:auto;aspect-ratio:3.6;border:1px solid #e4f2ff99;z-index:4;border-radius:6px;overflow:hidden}
 #stageMap.expanded small{display:none}
-#launch{top:40%}
 @media(max-width:780px),(max-height:520px){
  #guidance{gap:6px;padding:6px 8px 9px;min-width:0}
  #guidance #note{font-size:13px}#guidance small{font-size:11px}
@@ -175,11 +173,9 @@ button:hover,#reset:hover{background:#ff713c}
 @media(max-height:490px){
  #stageMap{left:-2%;--size:95px;bottom:2%}
  #position{top:59px}#camera{left:100px}
- #launch{top:76%}
 }
 @media(max-height:490px) and (pointer:coarse){
  #stageMap{bottom:66px}#camera{bottom:70px;left:94px}
- #launch{top:36%}
 }
 
 #menu main,.workshop,#menu #gfx,#home,.turntable #inspect{
@@ -314,7 +310,10 @@ window.addEventListener('error',function(){
  <div class="orbit"><small>ORBIT</small><input id="rotate" aria-label="Camera orbit" type="range" min="-180" max="180" value="-46"><button id="zoom" title="Zoom toggle">＋</button></div>
  <small id="inspectHint">DRAG TO ROTATE &nbsp; / &nbsp; SCROLL TO ZOOM</small>
  </div>
-</aside><div id="hud" hidden><span><small id="lap">STAGE TIME</small><b id="timer"></b><button id="checkpoint" title="Recover at checkpoint (Q)"></button></span><div id="guidance"><svg id="turnIcon" viewBox="0 0 60 60" role="img"><path/></svg><span><b id="note"></b><small id="metres"></small></span><div id="then">THEN<svg id="nextIcon" viewBox="0 0 60 60" role="img"><path/></svg></div><progress max="2400" id="bar"></progress></div><button style="pointer-events:auto" id="pause">Ⅱ</button><button id="camera">C / CHASE</button><small id="tach"></small><div id="position" hidden><strong id="place"></strong><div id="gaps"></div></div><small id="launch" hidden>ACCELERATE TO START</small><div id="alerts"><small id="airtime"></small><small id="ice" hidden>ICE</small><small id="split"></small><small id="drift"></small></div><button id="stageMap" title="Stage map · M"><canvas id="route"></canvas><small>M ＋</small></button><button id="beams" aria-pressed="false" aria-label="High beams" title="High beams · H">HIGH</button><b id="speed"></b><button id="nitro" aria-label="Use boost">BOOST · 0</button><div id="touch"><div id="steering"><button data-k="KeyA" aria-label="Steer left">❮</button><button data-k="KeyD" aria-label="Steer right">❯</button></div><div id="pedals"><button data-k="Space">DRIFT</button><button data-k="KeyS">BRAKE</button><button data-k="KeyW">GAS</button></div></div></div>
+</aside><div id="hud" hidden><span><small id="lap">STAGE TIME</small><b id="timer"></b><button id="checkpoint" title="Recover at checkpoint (Q)"></button></span><div id="guidance"><svg id="turnIcon" viewBox="0 0 60 60" role="img"><path/></svg><span><b id="note"></b><small id="metres"></small></span><div id="then">THEN<svg id="nextIcon" viewBox="0 0 60 60" role="img"><path/></svg></div><progress max="2400" id="bar"></progress></div><button style="pointer-events:auto" id="pause">Ⅱ</button><button id="camera">C / CHASE</button><small id="tach"></small><div id="position" hidden><strong id="place"></strong><div id="gaps"></div></div><div id="launch" hidden role="status" aria-live="assertive" aria-atomic="true">
+ <div class="gantry" aria-hidden="true"><i></i><i></i><i></i></div>
+ <strong id="startNumber"></strong>
+</div><div id="alerts"><small id="airtime"></small><small id="ice" hidden>ICE</small><small id="split"></small><small id="drift"></small></div><button id="stageMap" title="Stage map · M"><canvas id="route"></canvas><small>M ＋</small></button><button id="beams" aria-pressed="false" aria-label="High beams" title="High beams · H">HIGH</button><b id="speed"></b><button id="nitro" aria-label="Use boost">BOOST · 0</button><div id="touch"><div id="steering"><button data-k="KeyA" aria-label="Steer left">❮</button><button data-k="KeyD" aria-label="Steer right">❯</button></div><div id="pedals"><button data-k="Space">DRIFT</button><button data-k="KeyS">BRAKE</button><button data-k="KeyW">GAS</button></div></div></div>
 <button id="skipShot" hidden>Skip  ›</button>
 <button id="lesson" hidden>W / ↑ Gas · A D Steer · Space Drift · Q Recover <b>×</b></button>
 <dialog id="mapCards" class="glassPanel">
@@ -324,6 +323,7 @@ window.addEventListener('error',function(){
 <dialog class="glassPanel" id="settings">
  <div class="panelTop">SETTINGS <button data-close aria-label="Close settings">×</button></div>
  <label>Graphics<select id="graphicsPick"></select></label>
+ <label>Adaptive resolution<select id="adaptive"><option value="off">Off · Fixed</option><option value="on">On · Target FPS</option></select></label>
  <label>Camera<select id="viewPick"><option value="0">Chase</option><option value="1">Low</option><option value="2">Hood</option><option value="3">Aerial</option><option value="4">Cinema</option></select></label>
  <label>Shake <input id="shake" type="range" min="0" max="100"><output id="shakePct"></output></label>
  <label>Reduced motion<input id="reduced" type="checkbox"></label>

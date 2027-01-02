@@ -198,10 +198,10 @@ export function navigate(d,bots,split,now){
   if(next)icon($('nextIcon'),next)
  }
  const text=turn.kind==='straight'?'—':distance?distance+' M':'NOW'
- $('metres').textContent=text
+ if($('metres').textContent!==text)$('metres').textContent=text
  $('guidance').classList.toggle('active',distance===0&&turn.kind!=='straight')
  const s=d.s, warning=depth(s)?'WATER':depth(s+65)?'FORD AHEAD':bridge(s)?'BRIDGE':tunnel(s)?'TUNNEL':tunnel(s+60)?'TUNNEL AHEAD':!endless&&!circuit&&!d.dry&&s>=788&&s<990?'ICE':''
- $('ice').hidden=!warning;$('ice').textContent=warning
- $('split').textContent=split
+ if($('ice').textContent!==warning||$('ice').hidden!==!warning){$('ice').hidden=!warning;$('ice').textContent=warning}
+ if($('split').textContent!==split)$('split').textContent=split
  if(now-previous>=33||previous<0){drawMap(d,bots);previous=now}
 }

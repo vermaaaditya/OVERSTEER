@@ -73,7 +73,7 @@ export function soundStart(){
  lastTime=ctx.currentTime
  ctx.resume();set(master.gain,.62)
 }
-export function mute(){if(master)set(master.gain,0,.014)}
+export function mute(){stopCall();if(master)set(master.gain,0,.014)}
 export function mix(d){
  if(!ctx)return
  const now=ctx.currentTime,dt=clamp(now-lastTime,.001,.1)
@@ -211,11 +211,16 @@ function mixMotor(rpm,power){
 import pickup from './sounds/confirmation_001.wav?inline'
 import nitro from './sounds/maximize_004.wav?inline'
 import tick from './sounds/tick_002.wav?inline'
-const samples={}
+import start0 from './sounds/start0.wav?inline'
+import start1 from './sounds/start1.wav?inline'
+import start2 from './sounds/start2.wav?inline'
+import start3 from './sounds/start3.wav?inline'
+const samples={},calls=[]
 function loadEffects(){
- for(const [id,url] of Object.entries({pickup,nitro,tick})){
+ for(const [id,url] of Object.entries({start3,start2,start1,start0,pickup,nitro,tick})){
   const bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))
-  ctx.decodeAudioData(bytes.buffer).then(buffer=>samples[id]=buffer).catch(()=>{})
+  const loaded=ctx.decodeAudioData(bytes.buffer).then(buffer=>samples[id]=buffer).catch(()=>null)
+  if(id.startsWith("start"))calls[+id.at(-1)]=loaded
  }
 }
 export function effect(id){
@@ -262,4 +267,33 @@ export function victory(){
   env.gain.exponentialRampToValueAtTime(.0001,now+t+.036)
   click.connect(env).connect(comp);click.start(now+t);click.stop(now+t+.04)
  }
+}
+
+let call,cueToken=0
+function stopCall(){
+ cueToken++
+ if(call){call.stop();call=null}
+}
+export function startCue(beat){
+ if(!ctx)return
+ stopCall()
+ const now=ctx.currentTime
+ const tone=ctx.createOscillator(),gain=ctx.createGain()
+ tone.frequency.value=beat?690:1380
+ gain.gain.setValueAtTime(0,now)
+ gain.gain.linearRampToValueAtTime(.075,now+.006)
+ gain.gain.exponentialRampToValueAtTime(.0001,now+(beat?.14:.37))
+ tone.connect(gain).connect(fxBus)
+ tone.start(now);tone.stop(now+.4)
+ // Decoding may still be in flight on the very first grid.
+ const token=cueToken
+ calls[beat]?.then(clip=>{
+  if(!clip||token!==cueToken||ctx.currentTime-now>.38)return
+  call=ctx.createBufferSource()
+  call.buffer=clip
+  const level=ctx.createGain()
+  level.gain.value=.72
+  call.connect(level).connect(fxBus)
+  call.start(Math.max(now+.035,ctx.currentTime))
+ })
 }
